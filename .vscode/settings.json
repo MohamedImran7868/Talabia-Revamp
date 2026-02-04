@@ -1,0 +1,8 @@
+{
+  "java.project.referencedLibraries": [
+    "lib/**/*.jar",
+    "/path/to/javafx-sdk/lib/**/*.jar",
+    "/home/imran-wsl/Program/javafx-sdk-25.0.2/lib/javafx.base.jar",
+    "/home/imran-wsl/programs/javafx-sdk-25.0.2/lib/javafx.base.jar"
+  ]
+}

@@ -1,0 +1,7 @@
+“A Piece knows what it is.
+The Board knows what exists.
+The Game knows what is allowed.”
+
+Pieces propose moves. The Game validates them. The Board executes them.
+
+The Game creates the world. The Board stores it. The Pieces live in it.
