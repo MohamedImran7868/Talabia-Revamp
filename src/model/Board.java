@@ -1,17 +1,16 @@
-package src.model.board;
+package src.model;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-
 import src.model.piece.Piece;
 import src.model.util.Position;
 
 public class Board {
     private final int rows;
     private final int cols;
-    private final Map<Position, Piece> pieces = new HashMap<>();  
-    
+    private final Map<Position, Piece> pieces = new HashMap<>();
+
     public Board(int rows, int cols) {
         this.rows = rows;
         this.cols = cols;
@@ -19,7 +18,7 @@ public class Board {
 
     public boolean isWithinBounds(Position position) {
         return position.getRow() >= 0 && position.getRow() < rows &&
-               position.getCol() >= 0 && position.getCol() < cols;
+                position.getCol() >= 0 && position.getCol() < cols;
     }
 
     public Optional<Piece> getPieceAt(Position position) {
@@ -30,19 +29,19 @@ public class Board {
         return pieces.containsKey(position);
     }
 
-    public void placePiece(Piece piece, Position position) {
-        if (isOccupied(position)){
+    public Map<Position, Piece> getSnapshot() {
+        return Map.copyOf(pieces);
+    }
+
+    void placePiece(Piece piece, Position position) {
+        if (isOccupied(position)) {
             throw new IllegalArgumentException("Position already occupied");
         }
         pieces.put(position, piece);
     }
 
-    public void removePiece(Position position) {
+    void removePiece(Position position) {
         pieces.remove(position);
-    }
-
-    public Map<Position, Piece> getSnapshot() {
-        return Map.copyOf(pieces);
     }
 
 }

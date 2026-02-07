@@ -3,13 +3,13 @@ package src.view;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
-import src.game.*;
+import src.model.Game;
 
 public class TalabiaApp extends Application {
 
     @Override
     public void start(Stage stage) {
-    
+
         Game game = new Game();
 
         BoardView boardView = new BoardView(game);

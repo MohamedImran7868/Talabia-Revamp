@@ -1,8 +1,7 @@
 package src.model.piece;
 
 import java.util.List;
-
-import src.model.board.Board;
+import src.model.Board;
 import src.model.util.Position;
 
 public abstract class Piece {
@@ -32,6 +31,8 @@ public abstract class Piece {
         this.position = position;
     }
 
+    public abstract String getName();
+
     public abstract List<Position> getPossibleMoves(Board board);
 
     protected void addDirectionalMoves(Board board, List<Position> moves, int dx, int dy) {
@@ -50,5 +51,5 @@ public abstract class Piece {
             x += dx;
             y += dy;
         }
-    }               
+    }
 }

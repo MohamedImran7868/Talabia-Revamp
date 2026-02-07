@@ -1,10 +1,16 @@
 package src.model.piece;
 
 import java.util.*;
-import src.model.board.Board;
+
+import src.model.Board;
 import src.model.util.Position;
 
 public class TimePiece extends Piece {
+
+    @Override
+    public String getName() {
+        return "TimePiece";
+    }
 
     public TimePiece(Color color, Position position) {
         super(color, position);
