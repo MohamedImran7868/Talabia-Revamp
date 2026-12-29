@@ -1,30 +1,30 @@
 package src.model.piece;
 
-import java.util.*;
-
+import java.util.ArrayList;
+import java.util.List;
 import src.model.Board;
 import src.model.util.Position;
 
+/** Moves any distance diagonally. */
 public class TimePiece extends Piece {
+
+    /** Creates a Time piece. */
+    public TimePiece(Color color, Position position) {
+        super(color, position);
+    }
 
     @Override
     public String getName() {
         return "TimePiece";
     }
 
-    public TimePiece(Color color, Position position) {
-        super(color, position);
-    }
-
     @Override
     public List<Position> getPossibleMoves(Board board) {
         List<Position> moves = new ArrayList<>();
-
-        addDirectionalMoves(board, moves, 1, 1); // Down-Right
-        addDirectionalMoves(board, moves, 1, -1); // Down-Left
-        addDirectionalMoves(board, moves, -1, 1); // Up-Right
-        addDirectionalMoves(board, moves, -1, -1); // Up-Left
-
+        addDirectionalMoves(board, moves, 1, 1); // down right
+        addDirectionalMoves(board, moves, 1, -1); // down left
+        addDirectionalMoves(board, moves, -1, 1); // up right
+        addDirectionalMoves(board, moves, -1, -1); // up left
         return moves;
     }
 

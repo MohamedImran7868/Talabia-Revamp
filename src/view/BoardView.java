@@ -1,146 +1,92 @@
 package src.view;
 
-import java.awt.Point;
 import java.util.List;
 import java.util.Map;
-
-import javafx.scene.Node;
+import java.util.function.Consumer;
 import javafx.scene.control.Alert;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.StrokeType;
-import src.model.Game;
 import src.model.piece.Piece;
 import src.model.util.Position;
 
-public class BoardView extends GridPane {
+/**
+ * Draws the board with JavaFX and reports clicks on its squares.
+ *
+ * <p>It only shows what the controller passes in and contains no game rules.
+ */
+public class BoardView extends GridPane implements GameView {
 
-    private final Game game;
-    private Position selectedPosition = null;
-    private List<Position> highlightedMoves = List.of();
+    private static final int SQUARE_SIZE = 80;
+    private static final int OUTLINE_WIDTH = 5;
 
-    public BoardView(Game game) {
-        this.game = game;
-        drawBoard();
+    private final int rows;
+    private final int cols;
+    private Consumer<Position> onSquareClicked = position -> { };
+
+    /** Creates a view for a board of the given size. */
+    public BoardView(int rows, int cols) {
+        this.rows = rows;
+        this.cols = cols;
     }
 
-    private void drawBoard() {
-        this.getChildren().clear();
+    @Override
+    public void setOnSquareClicked(Consumer<Position> handler) {
+        this.onSquareClicked = handler;
+    }
 
-        // Rotate board 180 degrees when it's Blue's turn
-        if (game.isBoardRotated()) {
-            this.setRotate(180);
-        } else {
-            this.setRotate(0);
-        }
-
-        int rows = game.getRows();
-        int cols = game.getCols();
+    @Override
+    public void showBoard(Map<Position, Piece> pieces, Position selected,
+            List<Position> highlighted, Piece.Color bottomPlayer) {
+        getChildren().clear();
+        setRotate(bottomPlayer == Piece.Color.BLUE ? 180 : 0);
 
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < cols; col++) {
-                StackPane cell = createCell(row, col);
-                this.add(cell, col, row);
-            }
-        }
-    }
-
-    private StackPane createCell(int row, int col) {
-        StackPane cell = new StackPane();
-        cell.setPrefSize(80, 80);
-
-        Rectangle background = new Rectangle(80, 80);
-        background.setFill((row + col) % 2 == 0 ? Color.BEIGE : Color.BROWN);
-
-        cell.getChildren().add(background);
-
-        // Possible move UI
-        if (highlightedMoves.contains(new Position(row, col))) {
-            background.setStroke(Color.GREEN);
-            background.setStrokeWidth(5);
-            background.setStrokeType(StrokeType.INSIDE);
-        }
-
-        // Selected piece UI
-        if (selectedPosition != null && selectedPosition.equals(new Position(row, col))) {
-            background.setStroke(Color.BLACK);
-            background.setStrokeWidth(5);
-            background.setStrokeType(StrokeType.INSIDE);
-
-        }
-
-        Map<Position, Piece> snapshot = game.getBoardSnapshot();
-        Piece piece = snapshot.get(new Position(row, col));
-
-        if (piece != null) {
-            Node pieceNode = PieceViewFactory.create(piece, game.getRows());
-            cell.getChildren().add(pieceNode);
-        }
-
-        cell.setOnMouseClicked(e -> {
-            Position clickedPos = new Position(row, col);
-
-            if (selectedPosition == null) {
-                Piece clickedPiece = game.getBoardSnapshot().get(clickedPos);
-                if (clickedPiece == null || clickedPiece.getColor() != game.getCurrentPlayer()) {
-                    return;
+                Position position = new Position(row, col);
+                Color outline = null;
+                if (position.equals(selected)) {
+                    outline = Color.BLACK;
+                } else if (highlighted.contains(position)) {
+                    outline = Color.GREEN;
                 }
-
-                selectedPosition = clickedPos;
-                highlightedMoves = clickedPiece.getPossibleMoves(game.getBoard());
-                System.out.println("Possible moves: " + highlightedMoves);
-                System.out.println("Selected piece at: " + selectedPosition);
-                redraw();
-                return;
+                add(createSquare(position, pieces.get(position), outline), col, row);
             }
-            if (highlightedMoves.contains(clickedPos)) {
-                boolean moved = game.move(selectedPosition, clickedPos);
-                if (moved) {
-                    selectedPosition = null;
-                    highlightedMoves = List.of();
-                    redraw();
-                    return;
-                }
-            }
-
-            Piece clickedPiece = game.getBoardSnapshot().get(clickedPos);
-            if (clickedPiece != null && clickedPiece.getColor() == game.getCurrentPlayer()) {
-                selectedPosition = clickedPos;
-                highlightedMoves = clickedPiece.getPossibleMoves(game.getBoard());
-                redraw();
-                return;
-            }
-
-            // clear selection and highlights
-            selectedPosition = null;
-            highlightedMoves = List.of();
-            redraw();
-        });
-
-        return cell;
-    }
-
-    private void redraw() {
-        drawBoard();
-        if (game.isGameOver()) {
-            showWinnerDialog();
         }
     }
 
-    private void showWinnerDialog() {
+    @Override
+    public void showWinner(Piece.Color winner) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Game Over");
-
-        String winnerText = game.getWinner()
-                .map(color -> color + " wins!")
-                .orElse("Game ended");
-
-        alert.setHeaderText(winnerText);
+        alert.setHeaderText(winner + " wins!");
         alert.setContentText("The game has ended.");
-
         alert.showAndWait();
     }
 
+    /**
+     * Creates one square.
+     *
+     * @param piece   the piece to draw on it, or null for an empty square
+     * @param outline the color to outline it with, or null for no outline
+     */
+    private StackPane createSquare(Position position, Piece piece, Color outline) {
+        boolean light = (position.getRow() + position.getCol()) % 2 == 0;
+        Rectangle background = new Rectangle(SQUARE_SIZE, SQUARE_SIZE,
+                light ? Color.BEIGE : Color.BROWN);
+        if (outline != null) {
+            background.setStroke(outline);
+            background.setStrokeWidth(OUTLINE_WIDTH);
+            background.setStrokeType(StrokeType.INSIDE);
+        }
+
+        StackPane square = new StackPane(background);
+        if (piece != null) {
+            square.getChildren().add(PieceViewFactory.create(piece));
+        }
+        square.setOnMouseClicked(event -> onSquareClicked.accept(position));
+        return square;
+    }
 }

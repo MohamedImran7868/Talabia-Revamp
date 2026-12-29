@@ -1,68 +1,52 @@
 package src.model.piece;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 import src.model.Board;
 import src.model.util.Position;
 
+/** Moves one or two steps forward, and turns around at the end of the board. */
 public class PointPiece extends Piece {
 
-    private int direction; // 1 for Blue (down), -1 for Yellow (up)
-    private boolean rotated;
+    private static final int MAX_STEPS = 2;
+
+    /** The row step for moving forward: 1 is down the board and -1 is up. */
+    private int direction;
+
+    /** Creates a Point piece. */
+    public PointPiece(Color color, Position position) {
+        super(color, position);
+        this.direction = startDirection(color);
+    }
 
     @Override
     public String getName() {
         return "PointPiece";
     }
 
-    public PointPiece(Color color, Position position) {
-        super(color, position);
-        this.direction = (color == Color.BLUE) ? 1 : -1;
-        this.rotated = false;
-    }
-
-    public void reverseDirection() {
-        this.direction *= -1;
-        this.rotated = !this.rotated;
-    }
-
-    public boolean isRotated() {
-        return rotated;
-    }
-
     @Override
     public List<Position> getPossibleMoves(Board board) {
         List<Position> moves = new ArrayList<>();
-
-        int rowDelta = this.direction;
-
-        // Check 1 step forward
-        Position oneStep = new Position(position.getRow() + rowDelta, position.getCol());
-        if (board.isWithinBounds(oneStep)) {
-            if (!board.isOccupied(oneStep)) {
-                moves.add(oneStep);
-
-                // Check 2 steps forward only if 1 step is empty
-                Position twoSteps = new Position(position.getRow() + (2 * rowDelta), position.getCol());
-                if (board.isWithinBounds(twoSteps)) {
-                    board.getPieceAt(twoSteps).ifPresentOrElse(
-                            piece -> {
-                                if (piece.getColor() != this.color) {
-                                    moves.add(twoSteps); // Can capture
-                                }
-                            },
-                            () -> moves.add(twoSteps) // Empty square
-                    );
-                }
-            } else {
-                // Can capture 1 step forward
-                board.getPieceAt(oneStep).ifPresent(piece -> {
-                    if (piece.getColor() != this.color) {
-                        moves.add(oneStep);
-                    }
-                });
-            }
-        }
-
+        addDirectionalMoves(board, moves, direction, 0, MAX_STEPS);
         return moves;
+    }
+
+    /** Moves the piece and turns it around if it has reached either end of the board. */
+    @Override
+    public void moveTo(Position newPosition, Board board) {
+        super.moveTo(newPosition, board);
+        if (newPosition.getRow() == 0 || newPosition.getRow() == board.getRows() - 1) {
+            direction = -direction;
+        }
+    }
+
+    /** Returns whether the piece is heading back towards its own side. */
+    public boolean isRotated() {
+        return direction != startDirection(color);
+    }
+
+    /** Returns the row step that takes a player's Points towards the other side. */
+    private static int startDirection(Color color) {
+        return color == Color.BLUE ? 1 : -1;
     }
 }
