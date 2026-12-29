@@ -1,12 +1,20 @@
 package src.model.piece;
 
-import java.util.*;
-
+import java.util.ArrayList;
+import java.util.List;
 import src.model.Board;
 import src.model.util.Position;
 
+/** Moves in an L shape and is the only piece that can skip over others. */
 public class HourglassPiece extends Piece {
 
+    /** The rows and columns covered by each L-shaped move. */
+    private static final int[][] STEPS = {
+            { 2, 1 }, { 2, -1 }, { -2, 1 }, { -2, -1 },
+            { 1, 2 }, { 1, -2 }, { -1, 2 }, { -1, -2 }
+    };
+
+    /** Creates a Hourglass piece. */
     public HourglassPiece(Color color, Position position) {
         super(color, position);
     }
@@ -19,31 +27,9 @@ public class HourglassPiece extends Piece {
     @Override
     public List<Position> getPossibleMoves(Board board) {
         List<Position> moves = new ArrayList<>();
-
-        // index starts from 0
-        int[][] offsets = {
-                { 2, 1 }, { 2, -1 }, { -2, 1 }, { -2, -1 },
-                { 1, 2 }, { 1, -2 }, { -1, 2 }, { -1, -2 }
-        };
-
-        for (int[] offset : offsets) {
-            Position target = new Position(
-                    position.getRow() + offset[0],
-                    position.getCol() + offset[1]);
-
-            if (!board.isWithinBounds(target))
-                continue;
-
-            board.getPieceAt(target).ifPresentOrElse(
-                    piece -> {
-                        if (piece.getColor() != this.color) {
-                            moves.add(target); // capture
-                        }
-                    },
-                    () -> moves.add(target) // empty square
-            );
+        for (int[] step : STEPS) {
+            addStep(board, moves, step[0], step[1]);
         }
-
         return moves;
     }
 }
