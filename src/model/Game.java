@@ -17,19 +17,40 @@ import src.model.util.Position;
  */
 public class Game {
 
+    /** The size of the board in every game. */
+    public static final int ROWS = StartingLayout.ROWS;
+    public static final int COLS = StartingLayout.COLS;
+
     /** One turn is one yellow move plus one blue move. */
     private static final int MOVES_PER_TURN = 2;
 
-    /** Time and Plus pieces change into each other every time this many turns pass. */
-    private static final int TURNS_PER_TRANSFORMATION = 2;
+    /** Time and Plus pieces change into each other each time this many moves are made. */
+    private static final int MOVES_PER_TRANSFORMATION = 2 * MOVES_PER_TURN;
 
-    private final Board board = StartingLayout.createBoard();
+    private final Board board;
     private final List<GameListener> listeners = new ArrayList<>();
-    private Color currentPlayer = Color.YELLOW;
+    private Color currentPlayer;
     private Color winner;
-    private int moveCount = 0;
+    private int moveCount;
 
-    /** Registers a listener that is told about every change to the game. */
+    /** Starts a new game, with Yellow to move first. */
+    public Game() {
+        this(StartingLayout.createBoard(), 0);
+    }
+
+    /** Continues a game from a board on which the given number of moves were made. */
+    Game(Board board, int moveCount) {
+        this.board = board;
+        this.moveCount = moveCount;
+        this.currentPlayer = playerAfter(moveCount);
+    }
+
+    /** Returns whose turn it is after a number of moves. */
+    static Color playerAfter(int moveCount) {
+        return moveCount % MOVES_PER_TURN == 0 ? Color.YELLOW : Color.BLUE;
+    }
+
+    /** Registers a listener that is told about every move. */
     public void addListener(GameListener listener) {
         listeners.add(listener);
     }
@@ -47,6 +68,21 @@ public class Game {
     /** Returns the player who moves next, or who made the winning move. */
     public Color getCurrentPlayer() {
         return currentPlayer;
+    }
+
+    /** Returns how many moves both players have made in total. */
+    public int getMoveCount() {
+        return moveCount;
+    }
+
+    /** Returns the number of the current turn, starting from 1. */
+    public int getTurnNumber() {
+        return moveCount / MOVES_PER_TURN + 1;
+    }
+
+    /** Returns how many more moves it takes until Time and Plus pieces change. */
+    public int getMovesUntilTransformation() {
+        return MOVES_PER_TRANSFORMATION - moveCount % MOVES_PER_TRANSFORMATION;
     }
 
     /** Returns a read-only copy of where every piece stands. */
@@ -102,7 +138,7 @@ public class Game {
             endMove();
         }
 
-        listeners.forEach(GameListener::gameChanged);
+        listeners.forEach(listener -> listener.moveMade(from, to));
         return true;
     }
 
@@ -117,9 +153,9 @@ public class Game {
 
     /** Hands over to the other player and transforms the pieces when it is time. */
     private void endMove() {
-        currentPlayer = currentPlayer.opposite();
         moveCount++;
-        if (moveCount % (MOVES_PER_TURN * TURNS_PER_TRANSFORMATION) == 0) {
+        currentPlayer = playerAfter(moveCount);
+        if (moveCount % MOVES_PER_TRANSFORMATION == 0) {
             transformPieces();
         }
     }
