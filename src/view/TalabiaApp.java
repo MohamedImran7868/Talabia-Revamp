@@ -1,23 +1,16 @@
 package src.view;
 
 import javafx.application.Application;
-import javafx.scene.Scene;
 import javafx.stage.Stage;
-import src.controller.GameController;
+import src.controller.AppController;
 import src.model.Game;
 
-/** Starts the application and connects the model, view and controller. */
+/** Starts the application and connects the window to its controller. */
 public class TalabiaApp extends Application {
 
     @Override
     public void start(Stage stage) {
-        Game game = new Game();
-        BoardView boardView = new BoardView(game.getRows(), game.getCols());
-        new GameController(game, boardView);
-
-        stage.setScene(new Scene(boardView));
-        stage.setTitle("Talabia Game");
-        stage.show();
+        new AppController(new MainWindow(stage, Game.ROWS, Game.COLS));
     }
 
     /** Launches the JavaFX application. */

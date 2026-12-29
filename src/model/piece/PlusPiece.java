@@ -14,8 +14,8 @@ public class PlusPiece extends Piece {
     }
 
     @Override
-    public String getName() {
-        return "PlusPiece";
+    public PieceType getType() {
+        return PieceType.PLUS;
     }
 
     @Override

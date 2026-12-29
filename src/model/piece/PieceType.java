@@ -11,17 +11,24 @@ import src.model.util.Position;
  * code that sets up a board does not depend on the individual piece classes.
  */
 public enum PieceType {
-    POINT(PointPiece::new),
-    HOURGLASS(HourglassPiece::new),
-    TIME(TimePiece::new),
-    PLUS(PlusPiece::new),
-    SUN(SunPiece::new);
+    POINT("Point", PointPiece::new),
+    HOURGLASS("Hourglass", HourglassPiece::new),
+    TIME("Time", TimePiece::new),
+    PLUS("Plus", PlusPiece::new),
+    SUN("Sun", SunPiece::new);
 
+    private final String displayName;
     private final BiFunction<Color, Position, Piece> constructor;
 
-    /** Links a kind of piece to the constructor that creates it. */
-    PieceType(BiFunction<Color, Position, Piece> constructor) {
+    /** Links a kind of piece to its name and the constructor that creates it. */
+    PieceType(String displayName, BiFunction<Color, Position, Piece> constructor) {
+        this.displayName = displayName;
         this.constructor = constructor;
+    }
+
+    /** Returns the name used in saved games and image files. */
+    public String getDisplayName() {
+        return displayName;
     }
 
     /** Creates a piece of this kind. */
