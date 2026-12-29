@@ -8,7 +8,6 @@ import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import src.model.piece.Piece;
 import src.model.piece.Piece.Color;
 import src.model.piece.PointPiece;
 import src.model.util.Position;
@@ -106,7 +105,8 @@ class GameTest {
         play(2, 0, 1, 0);
         play(1, 5, 2, 5);
         play(1, 0, 0, 0);
-        PointPiece point = (PointPiece) game.getBoard().getPieceAt(at(0, 0)).orElseThrow();
+        play(1, 4, 2, 4);
+        PointPiece point = (PointPiece) game.getBoardSnapshot().get(at(0, 0));
         assertTrue(point.isRotated());
         assertEquals(Set.of(at(1, 0), at(2, 0)), movesFrom(0, 0));
     }
@@ -126,14 +126,33 @@ class GameTest {
         assertFalse(game.move(at(1, 0), at(2, 0)), "nobody can move after the game ends");
     }
 
+    @Test
+    void onlyTheCurrentPlayersPiecesCanBeSelected() {
+        assertTrue(game.canSelect(at(4, 0)));
+        assertFalse(game.canSelect(at(1, 0)), "blue is not to move");
+        assertFalse(game.canSelect(at(2, 0)), "the square is empty");
+        assertEquals(Set.of(), movesFrom(1, 0));
+    }
+
+    @Test
+    void listenersHearAboutMovesButNotRejectedOnes() {
+        int[] calls = { 0 };
+        game.addListener(() -> calls[0]++);
+        game.move(at(4, 0), at(4, 1));
+        assertEquals(0, calls[0]);
+        play(4, 0, 3, 0);
+        assertEquals(1, calls[0]);
+    }
+
+    /** Makes a move that must be legal. */
     private void play(int fromRow, int fromCol, int toRow, int toCol) {
         assertTrue(game.move(at(fromRow, fromCol), at(toRow, toCol)),
                 () -> at(fromRow, fromCol) + " to " + at(toRow, toCol) + " should be legal");
     }
 
+    /** Returns where the current player can move the piece on a square. */
     private Set<Position> movesFrom(int row, int col) {
-        Piece piece = game.getBoard().getPieceAt(at(row, col)).orElseThrow();
-        return new HashSet<>(piece.getPossibleMoves(game.getBoard()));
+        return new HashSet<>(game.getLegalMoves(at(row, col)));
     }
 
     /** Describes a row from left to right, with "-" for an empty square. */
@@ -141,13 +160,14 @@ class GameTest {
         StringBuilder names = new StringBuilder();
         for (int col = 0; col < game.getCols(); col++) {
             names.append(col == 0 ? "" : " ")
-                    .append(game.getBoard().getPieceAt(at(row, col))
+                    .append(Optional.ofNullable(game.getBoardSnapshot().get(at(row, col)))
                             .map(piece -> piece.getName().replace("Piece", ""))
                             .orElse("-"));
         }
         return names.toString();
     }
 
+    /** Shortens creating a position. */
     private static Position at(int row, int col) {
         return new Position(row, col);
     }
