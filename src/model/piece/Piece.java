@@ -19,12 +19,19 @@ public abstract class Piece {
 
     /** The two players. */
     public enum Color {
-        BLUE,
-        YELLOW;
+        BLUE("Blue"),
+        YELLOW("Yellow");
 
-        /** Returns the other player. */
-        public Color opposite() {
-            return this == BLUE ? YELLOW : BLUE;
+        private final String displayName;
+
+        /** Links a player to the name shown on the screen. */
+        Color(String displayName) {
+            this.displayName = displayName;
+        }
+
+        /** Returns the player's name as shown on the screen and in saved games. */
+        public String getDisplayName() {
+            return displayName;
         }
     }
 
@@ -44,8 +51,8 @@ public abstract class Piece {
         return position;
     }
 
-    /** Returns the name of this kind of piece, which its image file also uses. */
-    public abstract String getName();
+    /** Returns which kind of piece this is. */
+    public abstract PieceType getType();
 
     /** Returns every square this piece can move to on the given board. */
     public abstract List<Position> getPossibleMoves(Board board);
