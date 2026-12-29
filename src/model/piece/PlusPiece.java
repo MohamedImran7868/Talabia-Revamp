@@ -1,29 +1,30 @@
 package src.model.piece;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 import src.model.Board;
 import src.model.util.Position;
 
+/** Moves any distance horizontally or vertically. */
 public class PlusPiece extends Piece {
+
+    /** Creates a Plus piece. */
+    public PlusPiece(Color color, Position position) {
+        super(color, position);
+    }
 
     @Override
     public String getName() {
         return "PlusPiece";
     }
 
-    public PlusPiece(Color color, Position position) {
-        super(color, position);
-    }
-
     @Override
     public List<Position> getPossibleMoves(Board board) {
         List<Position> moves = new ArrayList<>();
-
-        addDirectionalMoves(board, moves, 1, 0); // Down
-        addDirectionalMoves(board, moves, -1, 0); // Up
-        addDirectionalMoves(board, moves, 0, 1); // Right
-        addDirectionalMoves(board, moves, 0, -1); // Left
-
+        addDirectionalMoves(board, moves, 1, 0); // down
+        addDirectionalMoves(board, moves, -1, 0); // up
+        addDirectionalMoves(board, moves, 0, 1); // right
+        addDirectionalMoves(board, moves, 0, -1); // left
         return moves;
     }
 

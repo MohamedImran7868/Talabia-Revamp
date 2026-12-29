@@ -133,10 +133,12 @@ class PieceMovesTest {
         }
     }
 
+    /** Checks that a piece can move to exactly the expected squares. */
     private void assertMoves(Piece piece, Position... expected) {
         assertEquals(Set.of(expected), new HashSet<>(piece.getPossibleMoves(board.get())));
     }
 
+    /** Shortens creating a position. */
     private static Position at(int row, int col) {
         return new Position(row, col);
     }

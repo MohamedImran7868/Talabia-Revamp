@@ -1,17 +1,20 @@
 package src.model;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import src.model.piece.HourglassPiece;
 import src.model.piece.Piece;
 import src.model.piece.Piece.Color;
-import src.model.piece.PlusPiece;
-import src.model.piece.PointPiece;
-import src.model.piece.SunPiece;
-import src.model.piece.TimePiece;
 import src.model.util.Position;
 
+/**
+ * One game of Talabia chess: whose turn it is, which moves are allowed, and who
+ * has won.
+ *
+ * <p>All the rules live here and in the pieces. Nothing in the model knows about
+ * the screen, so the same rules work with any user interface.
+ */
 public class Game {
 
     /** One turn is one yellow move plus one blue move. */
@@ -20,120 +23,105 @@ public class Game {
     /** Time and Plus pieces change into each other every time this many turns pass. */
     private static final int TURNS_PER_TRANSFORMATION = 2;
 
-    private final Board board;
-    private Color currentPlayer;
-    private boolean gameOver = false;
+    private final Board board = StartingLayout.createBoard();
+    private final List<GameListener> listeners = new ArrayList<>();
+    private Color currentPlayer = Color.YELLOW;
     private Color winner;
     private int moveCount = 0;
-    private final int rows = 6;
-    private final int cols = 7;
 
-    private boolean boardRotate = false;
-
-    public Game() {
-        this.board = new Board(rows, cols);
-        this.currentPlayer = Color.YELLOW;
-        intializePieces();
+    /** Registers a listener that is told about every change to the game. */
+    public void addListener(GameListener listener) {
+        listeners.add(listener);
     }
 
-    public Board getBoard() {
-        return board;
-    }
-
+    /** Returns the number of rows on the board. */
     public int getRows() {
-        return rows;
+        return board.getRows();
     }
 
+    /** Returns the number of columns on the board. */
     public int getCols() {
-        return cols;
+        return board.getCols();
     }
 
-    public boolean move(Position from, Position to) {
-        if (gameOver) {
-            return false;
-        }
-
-        Optional<Piece> pieceOpt = board.getPieceAt(from);
-        if (pieceOpt.isEmpty()) {
-            return false;
-        }
-
-        Piece piece = pieceOpt.get();
-        if (piece.getColor() != currentPlayer) {
-            return false;
-        }
-
-        List<Position> possibleMoves = piece.getPossibleMoves(board);
-        if (!possibleMoves.contains(to)) {
-            return false;
-        }
-
-        // capture if needed
-        board.getPieceAt(to).ifPresent(captured -> {
-            board.removePiece(to);
-            // check win condition here if captured is Sun
-            if (captured instanceof SunPiece) {
-                gameOver = true;
-                winner = currentPlayer;
-                System.out.println("Player " + winner + " wins!");
-            }
-        });
-
-        // move piece on board
-        board.removePiece(from);
-        board.placePiece(piece, to);
-
-        // update piece position
-        piece.setPosition(to);
-
-        // Check for PointPiece direction reversal
-        if (piece instanceof PointPiece point) {
-            Position pos = point.getPosition();
-
-            boolean atEdge = pos.getRow() == 0 ||
-                    pos.getRow() == rows - 1;
-
-            if (atEdge) {
-                point.reverseDirection();
-                System.out.println("PointPiece at " + pos + " reversed direction.");
-            }
-        }
-
-        // switch turn
-        if (!gameOver) {
-            currentPlayer = (currentPlayer == Color.YELLOW)
-                    ? Color.BLUE
-                    : Color.YELLOW;
-            boardRotate = !boardRotate;
-
-            moveCount++;
-            if (moveCount % (MOVES_PER_TURN * TURNS_PER_TRANSFORMATION) == 0) {
-                transformPieces();
-            }
-        }
-
-        return true;
-    }
-
+    /** Returns the player who moves next, or who made the winning move. */
     public Color getCurrentPlayer() {
-        System.err.println("Current player: " + currentPlayer);
         return currentPlayer;
     }
 
+    /** Returns a read-only copy of where every piece stands. */
     public Map<Position, Piece> getBoardSnapshot() {
         return board.getSnapshot();
     }
 
+    /** Returns whether a Sun has been captured. */
     public boolean isGameOver() {
-        return gameOver;
+        return winner != null;
     }
 
-    public boolean isBoardRotated() {
-        return boardRotate;
-    }
-
+    /** Returns the winner, or empty while the game is still going. */
     public Optional<Color> getWinner() {
         return Optional.ofNullable(winner);
+    }
+
+    /** Returns whether the square holds a piece that the current player may pick up. */
+    public boolean canSelect(Position position) {
+        return !isGameOver() && board.getPieceAt(position)
+                .filter(piece -> piece.getColor() == currentPlayer)
+                .isPresent();
+    }
+
+    /**
+     * Returns the squares that the piece on the given square may move to now.
+     * The list is empty when the current player cannot move that piece.
+     */
+    public List<Position> getLegalMoves(Position from) {
+        if (!canSelect(from)) {
+            return List.of();
+        }
+        return board.getPieceAt(from).orElseThrow().getPossibleMoves(board);
+    }
+
+    /**
+     * Moves a piece for the current player, capturing any enemy piece on the
+     * target square.
+     *
+     * @return true if the move was made, false if the rules do not allow it
+     */
+    public boolean move(Position from, Position to) {
+        if (!getLegalMoves(from).contains(to)) {
+            return false;
+        }
+
+        Optional<Piece> captured = board.getPieceAt(to);
+        movePiece(from, to);
+
+        if (captured.filter(Piece::endsGameWhenCaptured).isPresent()) {
+            winner = currentPlayer;
+        } else {
+            endMove();
+        }
+
+        listeners.forEach(GameListener::gameChanged);
+        return true;
+    }
+
+    /** Moves the piece on the board and lets it react to its new square. */
+    private void movePiece(Position from, Position to) {
+        Piece piece = board.getPieceAt(from).orElseThrow();
+        board.removePiece(to);
+        board.removePiece(from);
+        board.placePiece(piece, to);
+        piece.moveTo(to, board);
+    }
+
+    /** Hands over to the other player and transforms the pieces when it is time. */
+    private void endMove() {
+        currentPlayer = currentPlayer.opposite();
+        moveCount++;
+        if (moveCount % (MOVES_PER_TURN * TURNS_PER_TRANSFORMATION) == 0) {
+            transformPieces();
+        }
     }
 
     /**
@@ -148,89 +136,4 @@ public class Game {
             board.placePiece(piece.transformed(), position);
         }
     }
-
-    private void intializePieces() {
-        // Initialize pieces on the board for both players
-
-        // ------------- Blue Pieces ----------------
-        // Sun
-        Position blueSunPos = new Position(0, 3);
-        Piece blueSun = new SunPiece(Color.BLUE, blueSunPos);
-        board.placePiece(blueSun, blueSunPos);
-
-        // Time
-        Position blueTimePos = new Position(0, 4);
-        Piece blueTime = new TimePiece(Color.BLUE, blueTimePos);
-        board.placePiece(blueTime, blueTimePos);
-
-        Position blueTimePos2 = new Position(0, 2);
-        Piece blueTime2 = new TimePiece(Color.BLUE, blueTimePos2);
-        board.placePiece(blueTime2, blueTimePos2);
-
-        // Plus
-        Position bluePlusPos = new Position(0, 6);
-        Piece bluePlus = new PlusPiece(Color.BLUE, bluePlusPos);
-        board.placePiece(bluePlus, bluePlusPos);
-
-        Position bluePlusPos2 = new Position(0, 0);
-        Piece bluePlus2 = new PlusPiece(Color.BLUE, bluePlusPos2);
-        board.placePiece(bluePlus2, bluePlusPos2);
-
-        // Hourglass
-        Position blueHourglassPos = new Position(0, 5);
-        Piece blueHourglass = new HourglassPiece(Color.BLUE, blueHourglassPos);
-        board.placePiece(blueHourglass, blueHourglassPos);
-
-        Position blueHourglassPos2 = new Position(0, 1);
-        Piece blueHourglass2 = new HourglassPiece(Color.BLUE, blueHourglassPos2);
-        board.placePiece(blueHourglass2, blueHourglassPos2);
-
-        // Point Pawns
-        for (int col = 0; col < 7; col++) {
-            Position bluePointPos = new Position(1, col);
-            Piece bluePointPawn = new PointPiece(Color.BLUE, bluePointPos);
-            board.placePiece(bluePointPawn, bluePointPos);
-        }
-
-        // ------------- Yellow Pieces ----------------
-        // Sun
-        Position yellowSunPos = new Position(5, 3);
-        Piece yellowSun = new SunPiece(Color.YELLOW, yellowSunPos);
-        board.placePiece(yellowSun, yellowSunPos);
-
-        // Time
-        Position yellowTimePos = new Position(5, 2);
-        Piece yellowTime = new TimePiece(Color.YELLOW, yellowTimePos);
-        board.placePiece(yellowTime, yellowTimePos);
-
-        Position yellowTimePos2 = new Position(5, 4);
-        Piece yellowTime2 = new TimePiece(Color.YELLOW, yellowTimePos2);
-        board.placePiece(yellowTime2, yellowTimePos2);
-
-        // Plus
-        Position yellowPlusPos = new Position(5, 6);
-        Piece yellowPlus = new PlusPiece(Color.YELLOW, yellowPlusPos);
-        board.placePiece(yellowPlus, yellowPlusPos);
-
-        Position yellowPlusPos2 = new Position(5, 0);
-        Piece yellowPlus2 = new PlusPiece(Color.YELLOW, yellowPlusPos2);
-        board.placePiece(yellowPlus2, yellowPlusPos2);
-
-        // Hourglass
-        Position yellowHourglassPos = new Position(5, 5);
-        Piece yellowHourglass = new HourglassPiece(Color.YELLOW, yellowHourglassPos);
-        board.placePiece(yellowHourglass, yellowHourglassPos);
-
-        Position yellowHourglassPos2 = new Position(5, 1);
-        Piece yellowHourglass2 = new HourglassPiece(Color.YELLOW, yellowHourglassPos2);
-        board.placePiece(yellowHourglass2, yellowHourglassPos2);
-
-        // Point Pawns
-        for (int col = 0; col < 7; col++) {
-            Position yellowPointPos = new Position(4, col);
-            Piece yellowPointPawn = new PointPiece(Color.YELLOW, yellowPointPos);
-            board.placePiece(yellowPointPawn, yellowPointPos);
-        }
-    }
-
 }
