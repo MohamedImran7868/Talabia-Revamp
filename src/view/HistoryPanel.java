@@ -8,6 +8,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import src.model.MoveRecord;
 import src.model.SquareName;
@@ -64,8 +65,10 @@ class HistoryPanel extends VBox {
             Label squares = new Label(SquareName.of(item.move().from()) + " → "
                     + SquareName.of(item.move().to()));
             squares.getStyleClass().add("history-squares");
-            HBox move = new HBox(8, number,
-                    PieceViewFactory.create(item.piece(), item.player(), PICTURE_SIZE), squares);
+            StackPane picture = new StackPane(
+                    PieceViewFactory.create(item.piece(), item.player(), PICTURE_SIZE));
+            picture.setMinWidth(PICTURE_SIZE); // some pictures are smaller than others
+            HBox move = new HBox(8, number, picture, squares);
             move.setAlignment(Pos.CENTER_LEFT);
 
             item.captured().ifPresent(captured -> {

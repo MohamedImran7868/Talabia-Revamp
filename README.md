@@ -35,9 +35,10 @@ top of the window shows how many moves are left until the next change.
 
 1. Install a [Java Development Kit](https://www.oracle.com/java/technologies/downloads/),
    version 25.
-2. Download the [JavaFX SDK](https://gluonhq.com/products/javafx/), version 25.0.2, for Windows
-   and unzip it to `C:\Program Files\Java\javafx-sdk-25.0.2`. If you put it somewhere else,
-   change that path in `build.bat` and `launchGame.bat`.
+2. Download the [JavaFX 25 SDK](https://www.oracle.com/java/technologies/downloads/javafx/)
+   for Windows (the `sdk` file, not `jmods`) and unzip it into `C:\Program Files\Java`.
+   `build.bat` and `launchGame.bat` expect the folder to be called `javafx-sdk-25.0.2`. If
+   yours has another name or place, change the path in both files.
 3. Download this project, or clone it:
 
    ```
