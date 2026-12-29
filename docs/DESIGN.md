@@ -28,7 +28,7 @@ sequenceDiagram
     Game->>GameController: moveMade(from, to)
     GameController->>GameScreen: animateMove(...)
     GameScreen->>GameController: animation finished
-    GameController->>GameScreen: showBoard(...) and showTurn(...)
+    GameController->>GameScreen: showBoard(...), showTurn(...) and showHistory(...)
 ```
 
 If no piece is selected yet, or the move is not allowed, the controller asks
@@ -69,8 +69,10 @@ classDiagram
     MainWindow *-- SetupScreen
     MainWindow *-- GameScreen
     GameScreen *-- BoardView
+    GameScreen *-- HistoryPanel
     Game *-- Board
     Board o-- Piece
+    Game *-- MoveRecord : history
     Game o-- GameListener
     AppController --> AppView
     AppController --> Match
@@ -135,7 +137,12 @@ Next player: Blue
 Computer plays: Blue (Hard)
 Board:
 BluePlus         BlueHourglass    BlueTime         BlueSun          ...
+Moves:
+1. Yellow Point A2 to A3
 ```
+
+Squares are named as in chess: A1 is in Yellow's bottom left corner. Files from before
+there was a computer player or a move history still load.
 
 A file with mistakes is not loaded, and the player is told what is wrong with it.
 

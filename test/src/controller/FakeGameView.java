@@ -4,9 +4,11 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import src.model.MoveRecord;
 import src.model.piece.Piece;
 import src.model.piece.Piece.Color;
 import src.model.util.Position;
@@ -20,6 +22,8 @@ class FakeGameView implements GameView {
     Set<Position> highlighted = Set.of();
     Color bottomPlayer;
     String turn;
+    List<MoveRecord> history = List.of();
+    Optional<Color> computer = Optional.empty();
     final List<Color> winners = new ArrayList<>();
 
     /** Whether animations wait for {@link #finishAnimation} instead of ending at once. */
@@ -83,6 +87,12 @@ class FakeGameView implements GameView {
     @Override
     public void showTurn(Color player, boolean computer, int turnNumber, int movesUntilTransformation) {
         turn = player + (computer ? " computer " : " ") + turnNumber + " " + movesUntilTransformation;
+    }
+
+    @Override
+    public void showHistory(List<MoveRecord> newHistory, Optional<Color> newComputer) {
+        history = newHistory;
+        computer = newComputer;
     }
 
     @Override

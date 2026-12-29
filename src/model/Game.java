@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 import src.model.piece.Piece;
 import src.model.piece.Piece.Color;
+import src.model.piece.PieceType;
 import src.model.util.Position;
 
 /**
@@ -28,6 +29,7 @@ public class Game {
     private static final int MOVES_PER_TRANSFORMATION = 2 * MOVES_PER_TURN;
 
     private final Board board;
+    private final List<MoveRecord> history;
     private final List<GameListener> listeners = new ArrayList<>();
     private Color currentPlayer;
     private Color winner;
@@ -35,19 +37,20 @@ public class Game {
 
     /** Starts a new game, with Yellow to move first. */
     public Game() {
-        this(StartingLayout.createBoard(), 0);
+        this(StartingLayout.createBoard(), 0, List.of());
     }
 
     /** Continues a game from a board on which the given number of moves were made. */
-    Game(Board board, int moveCount) {
+    Game(Board board, int moveCount, List<MoveRecord> history) {
         this.board = board;
+        this.history = new ArrayList<>(history);
         this.moveCount = moveCount;
         this.currentPlayer = playerAfter(moveCount);
     }
 
-    /** Returns an independent copy without listeners, for trying out moves. */
+    /** Returns an independent copy without listeners and history, for trying out moves. */
     public Game copy() {
-        Game copy = new Game(board.copy(), moveCount);
+        Game copy = new Game(board.copy(), moveCount, List.of());
         copy.currentPlayer = currentPlayer;
         copy.winner = winner;
         return copy;
@@ -56,6 +59,11 @@ public class Game {
     /** Returns whose turn it is after a number of moves. */
     static Color playerAfter(int moveCount) {
         return moveCount % MOVES_PER_TURN == 0 ? Color.YELLOW : Color.BLUE;
+    }
+
+    /** Returns whether the Time and Plus pieces change after the move with this number. */
+    static boolean transformsAfter(int moveNumber) {
+        return moveNumber % MOVES_PER_TRANSFORMATION == 0;
     }
 
     /** Registers a listener that is told about every move. */
@@ -81,6 +89,14 @@ public class Game {
     /** Returns how many moves both players have made in total. */
     public int getMoveCount() {
         return moveCount;
+    }
+
+    /**
+     * Returns the moves made so far, oldest first. The first ones can be missing
+     * in a game loaded from a file that did not contain them.
+     */
+    public List<MoveRecord> getHistory() {
+        return List.copyOf(history);
     }
 
     /** Returns the number of the current turn, starting from 1. */
@@ -156,10 +172,15 @@ public class Game {
             return false;
         }
 
+        PieceType moved = board.getPieceAt(from).orElseThrow().getType();
         Optional<Piece> captured = board.getPieceAt(to);
-        movePiece(from, to);
+        boolean wins = captured.filter(Piece::endsGameWhenCaptured).isPresent();
+        int number = moveCount + 1;
+        history.add(new MoveRecord(number, currentPlayer, moved, new Move(from, to),
+                captured.map(Piece::getType), !wins && transformsAfter(number)));
 
-        if (captured.filter(Piece::endsGameWhenCaptured).isPresent()) {
+        movePiece(from, to);
+        if (wins) {
             winner = currentPlayer;
         } else {
             endMove();
@@ -182,7 +203,7 @@ public class Game {
     private void endMove() {
         moveCount++;
         currentPlayer = playerAfter(moveCount);
-        if (moveCount % MOVES_PER_TRANSFORMATION == 0) {
+        if (transformsAfter(moveCount)) {
             transformPieces();
         }
     }
