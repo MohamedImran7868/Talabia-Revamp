@@ -1,6 +1,5 @@
 package src.model;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -15,11 +14,17 @@ import src.model.util.Position;
 
 public class Game {
 
+    /** One turn is one yellow move plus one blue move. */
+    private static final int MOVES_PER_TURN = 2;
+
+    /** Time and Plus pieces change into each other every time this many turns pass. */
+    private static final int TURNS_PER_TRANSFORMATION = 2;
+
     private final Board board;
     private Color currentPlayer;
     private boolean gameOver = false;
     private Color winner;
-    private int swapCount = 2;
+    private int moveCount = 0;
     private final int rows = 6;
     private final int cols = 7;
 
@@ -101,11 +106,9 @@ public class Game {
                     : Color.YELLOW;
             boardRotate = !boardRotate;
 
-            if (swapCount == 1) {
-                swapPiece();
-                swapCount = 2;
-            } else {
-                swapCount--;
+            moveCount++;
+            if (moveCount % (MOVES_PER_TURN * TURNS_PER_TRANSFORMATION) == 0) {
+                transformPieces();
             }
         }
 
@@ -133,61 +136,16 @@ public class Game {
         return Optional.ofNullable(winner);
     }
 
-    private void swapPiece() {
-        Map<Position, Piece> snapshot = board.getSnapshot();
-
-        // Separate lists for each color
-        List<Piece> blueTimePieces = new ArrayList<>();
-        List<Piece> bluePlusPieces = new ArrayList<>();
-        List<Piece> yellowTimePieces = new ArrayList<>();
-        List<Piece> yellowPlusPieces = new ArrayList<>();
-
-        // Collect all Time and Plus pieces by color
-        for (Piece piece : snapshot.values()) {
-            if (piece instanceof TimePiece) {
-                if (piece.getColor() == Color.BLUE) {
-                    blueTimePieces.add(piece);
-                } else {
-                    yellowTimePieces.add(piece);
-                }
-            } else if (piece instanceof PlusPiece) {
-                if (piece.getColor() == Color.BLUE) {
-                    bluePlusPieces.add(piece);
-                } else {
-                    yellowPlusPieces.add(piece);
-                }
-            }
-        }
-
-        // Swap blue pieces
-        swapPiecesPositions(blueTimePieces, bluePlusPieces);
-
-        // Swap yellow pieces
-        swapPiecesPositions(yellowTimePieces, yellowPlusPieces);
-
-        System.out.println("Pieces swapped!");
-    }
-
-    private void swapPiecesPositions(List<Piece> timePieces, List<Piece> plusPieces) {
-        int count = Math.min(timePieces.size(), plusPieces.size());
-
-        for (int i = 0; i < count; i++) {
-            Piece timePiece = timePieces.get(i);
-            Piece plusPiece = plusPieces.get(i);
-
-            Position timePos = timePiece.getPosition();
-            Position plusPos = plusPiece.getPosition();
-
-            // Remove both pieces from board
-            board.removePiece(timePos);
-            board.removePiece(plusPos);
-
-            // Swap and place
-            timePiece.setPosition(plusPos);
-            plusPiece.setPosition(timePos);
-
-            board.placePiece(timePiece, plusPos);
-            board.placePiece(plusPiece, timePos);
+    /**
+     * Replaces every piece with the piece it transforms into, on the same square.
+     * Each piece decides for itself what that is, so only Time and Plus pieces
+     * change.
+     */
+    private void transformPieces() {
+        for (Piece piece : board.getSnapshot().values()) {
+            Position position = piece.getPosition();
+            board.removePiece(position);
+            board.placePiece(piece.transformed(), position);
         }
     }
 
