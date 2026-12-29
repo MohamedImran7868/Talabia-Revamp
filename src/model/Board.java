@@ -55,6 +55,13 @@ public class Board {
         return Map.copyOf(pieces);
     }
 
+    /** Returns a copy of this board with copies of its pieces. */
+    Board copy() {
+        Board copy = new Board(rows, cols);
+        pieces.forEach((position, piece) -> copy.pieces.put(position, piece.copy()));
+        return copy;
+    }
+
     /** Puts a piece on an empty square. */
     void placePiece(Piece piece, Position position) {
         if (isOccupied(position)) {

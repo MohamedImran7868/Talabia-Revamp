@@ -57,6 +57,11 @@ public abstract class Piece {
     /** Returns every square this piece can move to on the given board. */
     public abstract List<Position> getPossibleMoves(Board board);
 
+    /** Returns an independent copy of this piece. */
+    public Piece copy() {
+        return getType().create(color, position);
+    }
+
     /** Records that this piece now stands on a new square. */
     public void moveTo(Position newPosition, Board board) {
         this.position = newPosition;

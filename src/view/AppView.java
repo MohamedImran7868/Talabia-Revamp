@@ -2,6 +2,7 @@ package src.view;
 
 import java.nio.file.Path;
 import java.util.Optional;
+import src.model.computer.ComputerPlayer;
 
 /**
  * What an {@code AppController} needs from the main window. Like
@@ -12,8 +13,14 @@ public interface AppView {
     /** The choices that a player can make outside the board. */
     interface Actions {
 
-        /** Starts a new game. */
+        /** Opens the screen where a new game is set up. */
         void newGame();
+
+        /** Starts a game against the computer, or between two people if it is empty. */
+        void startGame(Optional<ComputerPlayer> computer);
+
+        /** Starts another game with the same players. */
+        void playAgain();
 
         /** Saves the current game. */
         void saveGame();
@@ -38,6 +45,9 @@ public interface AppView {
 
     /** Shows the main menu. */
     void showMenu();
+
+    /** Shows the screen where a new game is set up. */
+    void showSetup();
 
     /** Shows the screen with the board. */
     void showGame();

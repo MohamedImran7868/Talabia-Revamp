@@ -67,3 +67,22 @@
 .dialog-pane > .header-panel { -fx-background-color: -talabia-panel; }
 .dialog-pane > .header-panel .label { -fx-text-fill: -talabia-text; -fx-font-size: 18px; -fx-font-weight: bold; }
 .dialog-pane > .content.label { -fx-text-fill: -talabia-text; -fx-padding: 16; }
+
+/* Setting up a new game */
+.setup-title { -fx-font-size: 34px; -fx-font-weight: bold; -fx-text-fill: -talabia-text; }
+.choice-label { -fx-font-size: 14px; -fx-text-fill: -talabia-muted; }
+.choice-button {
+    -fx-background-color: -talabia-panel;
+    -fx-text-fill: -talabia-text;
+    -fx-border-color: -talabia-line;
+    -fx-border-width: 2;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-background-insets: 0;
+    -fx-padding: 10 18 10 18;
+    -fx-cursor: hand;
+}
+.choice-button:hover { -fx-background-color: #2b344b; }
+.choice-button:focused { -fx-border-color: -talabia-muted; }
+.choice-button:selected { -fx-background-color: #4a3f22; -fx-border-color: -talabia-gold; }
+.choice-button:selected:focused { -fx-border-color: -talabia-text; }

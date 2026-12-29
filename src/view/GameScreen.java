@@ -3,6 +3,8 @@ package src.view;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -63,8 +65,8 @@ class GameScreen extends StackPane implements GameView {
     }
 
     @Override
-    public void showTurn(Color player, int turnNumber, int movesUntilTransformation) {
-        showPlayer(player, " to move");
+    public void showTurn(Color player, boolean computer, int turnNumber, int movesUntilTransformation) {
+        showPlayer(player, computer ? " (computer) is thinking" : " to move");
         String moves = movesUntilTransformation == 1
                 ? "after this move" : "in " + movesUntilTransformation + " moves";
         turnLabel.setText("Turn " + turnNumber + "  ·  Time and Plus change " + moves);
@@ -78,6 +80,16 @@ class GameScreen extends StackPane implements GameView {
         winnerLabel.setText(winner.getDisplayName() + " wins!");
         winnerPanel.setVisible(true);
         saveButton.setDisable(true);
+    }
+
+    @Override
+    public <T> void runInBackground(Supplier<T> work, Consumer<T> onDone) {
+        Thread worker = new Thread(() -> {
+            T result = work.get();
+            Platform.runLater(() -> onDone.accept(result));
+        }, "computer-player");
+        worker.setDaemon(true); // do not keep the application open
+        worker.start();
     }
 
     /** Stops anything that is still moving, for when the player leaves the screen. */
@@ -114,7 +126,7 @@ class GameScreen extends StackPane implements GameView {
     /** Fills the panel that covers the board when someone wins. */
     private void createWinnerPanel(AppView.Actions actions) {
         winnerLabel.getStyleClass().add("winner-label");
-        Button again = createButton("Play again", actions::newGame);
+        Button again = createButton("Play again", actions::playAgain);
         again.getStyleClass().add("main-button");
         HBox buttons = new HBox(12, again, createButton("Menu", actions::openMenu));
         buttons.setAlignment(Pos.CENTER);
