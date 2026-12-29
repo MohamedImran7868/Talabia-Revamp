@@ -11,6 +11,6 @@ if not exist %JUNIT% (
 
 echo Compiling the game rules and tests...
 if exist test-bin rmdir /S /Q test-bin
-javac -d test-bin -cp %JUNIT% -sourcepath . test\src\model\*.java test\src\model\piece\*.java test\src\controller\*.java || exit /b 1
+javac -d test-bin -cp %JUNIT% -sourcepath . test\src\model\*.java test\src\model\piece\*.java test\src\model\computer\*.java test\src\controller\*.java || exit /b 1
 
 java -jar %JUNIT% execute --class-path test-bin --scan-class-path

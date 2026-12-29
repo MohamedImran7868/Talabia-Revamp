@@ -38,7 +38,7 @@ class BoardView extends Region {
 
     private static final Duration SLIDE_TIME = Duration.millis(260);
     private static final Duration TRANSFORM_TIME = Duration.millis(380);
-    private static final Duration PAUSE_BEFORE_FLIP = Duration.millis(220);
+    private static final Duration PAUSE_AFTER_MOVE = Duration.millis(220);
     private static final Duration FLIP_TIME = Duration.millis(450);
 
     private final int rows;
@@ -212,14 +212,14 @@ class BoardView extends Region {
         return new ParallelTransition(grow, spin);
     }
 
-    /** Creates the turn of the board towards a player, or nothing if it already faces them. */
+    /** Creates the turn of the board towards a player, or just a pause if it already faces them. */
     private Animation createFlip(Color bottomPlayer) {
         if (board.getRotate() == angleFor(bottomPlayer)) {
-            return new PauseTransition(Duration.ONE);
+            return new PauseTransition(PAUSE_AFTER_MOVE);
         }
         RotateTransition turn = new RotateTransition(FLIP_TIME, board);
         turn.setToAngle(angleFor(bottomPlayer));
-        return new SequentialTransition(new PauseTransition(PAUSE_BEFORE_FLIP), turn);
+        return new SequentialTransition(new PauseTransition(PAUSE_AFTER_MOVE), turn);
     }
 
     /** Plays an animation, and then does what follows unless it was stopped. */

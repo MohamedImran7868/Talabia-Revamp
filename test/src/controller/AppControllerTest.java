@@ -12,6 +12,9 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import src.model.computer.ComputerPlayer;
+import src.model.computer.Difficulty;
+import src.model.piece.Piece.Color;
 import src.model.piece.PieceType;
 import src.model.util.Position;
 import src.view.AppView;
@@ -27,8 +30,10 @@ class AppControllerTest {
     private final AppController controller = new AppController(view);
 
     @Test
-    void newGameShowsAFreshBoard() {
+    void newGameAsksForTheOpponentAndThenShowsAFreshBoard() {
         controller.newGame();
+        assertEquals("setup", view.screen);
+        controller.startGame(Optional.empty());
         assertEquals("game", view.screen);
         assertEquals("YELLOW 1 4", view.game.turn);
     }
@@ -36,10 +41,10 @@ class AppControllerTest {
     @Test
     void aSavedGameCanBeContinued() {
         view.file = folder.resolve("game.txt");
-        controller.newGame();
+        startTwoPlayerGame();
         moveAPoint();
         controller.saveGame();
-        controller.newGame();
+        startTwoPlayerGame();
         assertEquals("YELLOW 1 4", view.game.turn);
 
         controller.loadGame();
@@ -53,11 +58,11 @@ class AppControllerTest {
 
     @Test
     void asksBeforeLosingUnsavedMoves() {
-        controller.newGame();
+        startTwoPlayerGame();
         controller.openMenu();
         assertEquals(0, view.questions, "no moves were made yet");
 
-        controller.newGame();
+        startTwoPlayerGame();
         moveAPoint();
         view.leave = false;
         controller.openMenu();
@@ -77,7 +82,7 @@ class AppControllerTest {
     @Test
     void doesNotAskAfterSavingButAsksAgainAfterAnotherMove() {
         view.file = folder.resolve("game.txt");
-        controller.newGame();
+        startTwoPlayerGame();
         moveAPoint();
         controller.saveGame();
         controller.openMenu();
@@ -92,7 +97,7 @@ class AppControllerTest {
 
     @Test
     void cancellingTheFileChoiceChangesNothing() {
-        controller.newGame();
+        startTwoPlayerGame();
         moveAPoint();
         controller.saveGame();
         controller.loadGame();
@@ -104,13 +109,43 @@ class AppControllerTest {
     @Test
     void aBrokenFileIsReportedAndTheGameGoesOn() throws IOException {
         view.file = Files.writeString(folder.resolve("notes.txt"), "Buy milk");
-        controller.newGame();
+        startTwoPlayerGame();
         controller.loadGame();
         view.file = folder.resolve("missing.txt");
         controller.loadGame();
         assertEquals(List.of("This is not a Talabia Chess saved game.", "The file could not be read."),
                 view.errors);
         assertEquals("game", view.screen);
+    }
+
+    @Test
+    void aGameAgainstTheComputerCanBeSavedWhileItThinks() {
+        view.file = folder.resolve("game.txt");
+        view.game.holdThinking = true;
+        controller.startGame(Optional.of(new ComputerPlayer(Color.BLUE, Difficulty.EASY)));
+        moveAPoint();
+        controller.saveGame();
+        controller.openMenu();
+        assertEquals(0, view.questions);
+
+        view.game.holdThinking = false;
+        controller.loadGame();
+        assertEquals("YELLOW 2 2", view.game.turn);
+        assertEquals(Color.YELLOW, view.game.bottomPlayer);
+    }
+
+    @Test
+    void playAgainKeepsTheSameOpponent() {
+        controller.startGame(Optional.of(new ComputerPlayer(Color.YELLOW, Difficulty.EASY)));
+        controller.playAgain();
+        assertEquals("BLUE 1 3", view.game.turn);
+        assertEquals(Color.BLUE, view.game.bottomPlayer);
+    }
+
+    /** Goes through the setup of a game between two people. */
+    private void startTwoPlayerGame() {
+        controller.newGame();
+        controller.startGame(Optional.empty());
     }
 
     /** Moves Yellow's first Point one step in a new game. */
@@ -138,6 +173,11 @@ class AppControllerTest {
         @Override
         public void showMenu() {
             screen = "menu";
+        }
+
+        @Override
+        public void showSetup() {
+            screen = "setup";
         }
 
         @Override

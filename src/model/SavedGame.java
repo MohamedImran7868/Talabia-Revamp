@@ -6,6 +6,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import src.model.computer.ComputerPlayer;
+import src.model.computer.Difficulty;
 import src.model.piece.Piece;
 import src.model.piece.Piece.Color;
 import src.model.piece.PieceType;
@@ -15,8 +18,8 @@ import src.model.util.Position;
 /**
  * Saves games as text files that people can read, and loads them again.
  *
- * <p>A file holds the number of moves made, whose turn it is, and the board as
- * rows of words such as {@code YellowSun}. A dash is an empty square, and a Point
+ * <p>A file holds the number of moves made, whose turn it is, who is playing, and
+ * the board as rows of words such as {@code YellowSun}. A dash is an empty square, and a Point
  * that is heading back ends in {@code Back}.
  */
 public final class SavedGame {
@@ -24,32 +27,37 @@ public final class SavedGame {
     private static final String TITLE = "Talabia Chess saved game";
     private static final String MOVES_LABEL = "Moves made: ";
     private static final String NEXT_LABEL = "Next player: ";
+    private static final String COMPUTER_LABEL = "Computer plays: ";
+    private static final String NO_COMPUTER = "nobody";
     private static final String BOARD_LABEL = "Board:";
     private static final String EMPTY = "-";
     private static final String HEADING_BACK = "Back";
-    private static final int HEADER_LINES = 4;
+    private static final int HEADER_LINES = 5;
     private static final int COLUMN_WIDTH = 17;
 
     /** Not meant to be created: this class only has static methods. */
     private SavedGame() {
     }
 
-    /** Writes the game to a file, replacing what was in it. */
-    public static void save(Game game, Path file) throws IOException {
-        Files.writeString(file, toText(game));
+    /** Writes the match to a file, replacing what was in it. */
+    public static void save(Match match, Path file) throws IOException {
+        Files.writeString(file, toText(match));
     }
 
-    /** Reads a game from a file. */
-    public static Game load(Path file) throws IOException, InvalidSaveException {
+    /** Reads a match from a file. */
+    public static Match load(Path file) throws IOException, InvalidSaveException {
         return fromText(Files.readString(file));
     }
 
-    /** Describes a game as text. */
-    static String toText(Game game) {
+    /** Describes a match as text. */
+    static String toText(Match match) {
+        Game game = match.game();
         StringBuilder text = new StringBuilder();
         text.append(TITLE).append('\n');
         text.append(MOVES_LABEL).append(game.getMoveCount()).append('\n');
         text.append(NEXT_LABEL).append(game.getCurrentPlayer().getDisplayName()).append('\n');
+        text.append(COMPUTER_LABEL)
+                .append(match.computer().map(SavedGame::describe).orElse(NO_COMPUTER)).append('\n');
         text.append(BOARD_LABEL).append('\n');
 
         Map<Position, Piece> pieces = game.getBoardSnapshot();
@@ -64,12 +72,17 @@ public final class SavedGame {
         return text.toString();
     }
 
-    /** Creates the game that a text describes. */
-    static Game fromText(String text) throws InvalidSaveException {
+    /** Creates the match that a text describes. */
+    static Match fromText(String text) throws InvalidSaveException {
         List<String> lines = new ArrayList<>(text.strip().lines().map(String::strip).toList());
         lines.removeIf(String::isEmpty);
         if (lines.isEmpty() || !lines.get(0).equals(TITLE)) {
             throw new InvalidSaveException("This is not a Talabia Chess saved game.");
+        }
+        if (lines.size() == HEADER_LINES - 1 + StartingLayout.ROWS
+                && !lines.get(3).startsWith(COMPUTER_LABEL)) {
+            // Games saved before there was a computer player do not have this line.
+            lines.add(3, COMPUTER_LABEL + NO_COMPUTER);
         }
         if (lines.size() != HEADER_LINES + StartingLayout.ROWS
                 || !lines.get(HEADER_LINES - 1).equals(BOARD_LABEL)) {
@@ -83,12 +96,14 @@ public final class SavedGame {
                     "The next player does not match the number of moves made.");
         }
 
+        Optional<ComputerPlayer> computer = readComputer(valueOf(lines.get(3), COMPUTER_LABEL));
+
         Board board = new Board(StartingLayout.ROWS, StartingLayout.COLS);
         for (int row = 0; row < StartingLayout.ROWS; row++) {
             readRow(board, row, lines.get(HEADER_LINES + row));
         }
         requireOneSunEach(board);
-        return new Game(board, moveCount);
+        return new Match(new Game(board, moveCount), computer);
     }
 
     /** Returns the part of a line after its label. */
@@ -110,6 +125,27 @@ public final class SavedGame {
             // Reported below, together with negative numbers.
         }
         throw new InvalidSaveException("\"" + value + "\" is not a valid number of moves.");
+    }
+
+    /** Describes a computer player, such as {@code Blue (Hard)}. */
+    private static String describe(ComputerPlayer computer) {
+        return computer.color().getDisplayName() + " (" + computer.difficulty().getDisplayName() + ")";
+    }
+
+    /** Reads which side the computer plays and how well, if it plays at all. */
+    private static Optional<ComputerPlayer> readComputer(String value) throws InvalidSaveException {
+        if (value.equals(NO_COMPUTER)) {
+            return Optional.empty();
+        }
+        for (Color color : Color.values()) {
+            for (Difficulty difficulty : Difficulty.values()) {
+                ComputerPlayer computer = new ComputerPlayer(color, difficulty);
+                if (value.equals(describe(computer))) {
+                    return Optional.of(computer);
+                }
+            }
+        }
+        throw new InvalidSaveException("\"" + value + "\" is not a computer player.");
     }
 
     /** Puts the pieces from one line of text on a row of the board. */
