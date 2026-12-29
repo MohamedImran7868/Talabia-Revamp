@@ -38,7 +38,7 @@ public class MainWindow implements AppView {
         setupScreen = new SetupScreen(actions);
         gameScreen = new GameScreen(rows, cols, actions);
 
-        Scene scene = new Scene(root, 1120, 800);
+        Scene scene = new Scene(root, 1150, 800);
         scene.getStylesheets().add(stylesheet());
         stage.setScene(scene);
         stage.setTitle("Talabia Chess");

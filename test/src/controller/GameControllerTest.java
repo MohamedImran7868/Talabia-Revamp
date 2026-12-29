@@ -106,6 +106,7 @@ class GameControllerTest {
         view.click(2, 6);
         assertEquals(List.of(Color.YELLOW, Color.BLUE),
                 view.history.stream().map(record -> record.player()).toList());
+        assertEquals(Optional.empty(), view.computer);
     }
 
     @Test
@@ -128,6 +129,8 @@ class GameControllerTest {
         view.click(3, 0);
         assertEquals("YELLOW 2 2", view.turn);
         assertEquals(Color.YELLOW, view.bottomPlayer);
+        assertEquals(2, view.history.size());
+        assertEquals(Optional.of(Color.BLUE), view.computer);
     }
 
     @Test

@@ -2,6 +2,7 @@ package src.view;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javafx.application.Platform;
@@ -78,8 +79,8 @@ class GameScreen extends StackPane implements GameView {
     }
 
     @Override
-    public void showHistory(List<MoveRecord> history) {
-        historyPanel.show(history);
+    public void showHistory(List<MoveRecord> history, Optional<Color> computer) {
+        historyPanel.show(history, computer);
     }
 
     @Override

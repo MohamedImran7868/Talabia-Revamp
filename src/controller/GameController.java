@@ -5,6 +5,7 @@ import java.util.Optional;
 import src.model.Game;
 import src.model.Match;
 import src.model.Move;
+import src.model.computer.ComputerPlayer;
 import src.model.piece.Piece.Color;
 import src.model.util.Position;
 import src.view.GameView;
@@ -93,7 +94,7 @@ public class GameController {
         view.showBoard(game.getBoardSnapshot(), selected, moves, getBottomPlayer());
         view.showTurn(game.getCurrentPlayer(), match.isComputerToMove(), game.getTurnNumber(),
                 game.getMovesUntilTransformation());
-        view.showHistory(game.getHistory());
+        view.showHistory(game.getHistory(), match.computer().map(ComputerPlayer::color));
     }
 
     /** Returns who sits at the bottom: the person, or whoever moves next if there are two. */
