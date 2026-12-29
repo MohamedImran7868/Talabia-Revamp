@@ -13,7 +13,8 @@ The model does not use the view, the controller or JavaFX. The controllers only
 know the `AppView` and `GameView` interfaces, not the JavaFX classes behind them.
 
 There are two controllers. `AppController` starts, saves, loads and leaves games.
-`GameController` handles the board of one game, and is created anew for each game.
+`GameController` handles the board of one match, and is created anew for each match.
+A `Match` is a `Game` together with the `ComputerPlayer`, if there is one.
 
 ## What happens when a player clicks a square
 
@@ -50,6 +51,10 @@ classDiagram
     class AppView {
         <<interface>>
     }
+    class MoveStrategy {
+        <<interface>>
+        +chooseMove(game)
+    }
     class GameListener {
         <<interface>>
     }
@@ -61,17 +66,24 @@ classDiagram
     GameView <|.. GameScreen
     AppView <|.. MainWindow
     MainWindow *-- MenuScreen
+    MainWindow *-- SetupScreen
     MainWindow *-- GameScreen
     GameScreen *-- BoardView
     Game *-- Board
     Board o-- Piece
     Game o-- GameListener
     AppController --> AppView
-    AppController --> Game
+    AppController --> Match
+    Match o-- Game
+    Match o-- ComputerPlayer
+    ComputerPlayer --> Difficulty
+    Difficulty ..> MoveStrategy : creates
+    MoveStrategy <|.. RandomStrategy
+    MoveStrategy <|.. SearchStrategy
     AppController ..> GameController : creates
     AppController ..> SavedGame
-    SavedGame ..> Game : saves and loads
-    GameController --> Game
+    SavedGame ..> Match : saves and loads
+    GameController --> Match
     GameController --> GameView
     StartingLayout ..> PieceType
     PieceType ..> Piece : creates
@@ -85,6 +97,7 @@ classDiagram
 | MVC | The three packages above | Keeps the rules separate from the screen |
 | Observer | `Game` (subject), `GameListener` (observer), registered by both controllers | The game announces moves without knowing who is listening |
 | Template Method (hook methods) | `Game.move` calls `moveTo`, `transformed` and `endsGameWhenCaptured`, which `Piece` gives default behaviour | Every move runs the same way, and a piece overrides only the steps where it differs |
+| Strategy | `MoveStrategy`, with `RandomStrategy` and `SearchStrategy`, chosen by `Difficulty` | The computer can play in different ways without the rest of the program knowing which |
 | Factory | `PieceType` creates pieces, `PieceViewFactory` creates their pictures | Setup and drawing code does not depend on the individual classes |
 
 ## Object-oriented concepts
@@ -98,6 +111,18 @@ classDiagram
 - **Delegation:** `Game` asks each piece for its moves, and `GameController` asks `Game`
   about every rule.
 
+## The computer player
+
+| Difficulty | How it plays |
+| --- | --- |
+| Easy | Any legal move, but it takes the Sun when it can |
+| Medium | Looks 2 moves ahead |
+| Hard | Looks 6 moves ahead |
+
+Medium and Hard use a minimax search with alpha-beta pruning. It tries moves on copies of
+the game, including the Time/Plus change, and compares the value of the pieces that are
+left. The search runs in the background, so the window does not freeze.
+
 ## Saved games
 
 `SavedGame` writes a text file that people can read. The board is shown the way Yellow
@@ -107,6 +132,7 @@ sees it. A dash is an empty square, and `YellowPointBack` is a Point on its way 
 Talabia Chess saved game
 Moves made: 1
 Next player: Blue
+Computer plays: Blue (Hard)
 Board:
 BluePlus         BlueHourglass    BlueTime         BlueSun          ...
 ```
@@ -115,5 +141,5 @@ A file with mistakes is not loaded, and the player is told what is wrong with it
 
 ## Tests
 
-`test.bat` runs the tests for the pieces, the game, saved games and the controllers. They do not need
+`test.bat` runs the tests for the pieces, the game, the computer player, saved games and the controllers. They do not need
 JavaFX or a screen.

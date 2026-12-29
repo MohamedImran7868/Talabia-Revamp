@@ -12,7 +12,7 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
-/** The application window, which switches between the main menu and the game. */
+/** The application window, which switches between the menu, the setup of a new game, and the game. */
 public class MainWindow implements AppView {
 
     private static final String STYLESHEET = "/assets/style.css";
@@ -22,6 +22,7 @@ public class MainWindow implements AppView {
     private final int cols;
     private final StackPane root = new StackPane();
     private MenuScreen menuScreen;
+    private SetupScreen setupScreen;
     private GameScreen gameScreen;
 
     /** Prepares a window for a board of the given size. */
@@ -34,6 +35,7 @@ public class MainWindow implements AppView {
     @Override
     public GameView open(Actions actions) {
         menuScreen = new MenuScreen(actions);
+        setupScreen = new SetupScreen(actions);
         gameScreen = new GameScreen(rows, cols, actions);
 
         Scene scene = new Scene(root, 860, 800);
@@ -55,6 +57,12 @@ public class MainWindow implements AppView {
     public void showMenu() {
         gameScreen.stopAnimation();
         root.getChildren().setAll(menuScreen);
+    }
+
+    @Override
+    public void showSetup() {
+        gameScreen.stopAnimation();
+        root.getChildren().setAll(setupScreen);
     }
 
     @Override

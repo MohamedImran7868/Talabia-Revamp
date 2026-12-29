@@ -1,19 +1,27 @@
 @echo off
+cd /d "%~dp0"
+
 echo Compiling Java files...
 javac -d bin --module-path "C:\Program Files\Java\javafx-sdk-25.0.2\lib" --add-modules javafx.controls,javafx.fxml -sourcepath . src\view\TalabiaApp.java
-if errorlevel 1 (
-    echo Compile failed. The JAR file was not updated.
-    exit /b 1
-)
+if errorlevel 1 goto failed
 
 echo Copying assets to bin...
 xcopy /E /I /Y assets bin\assets
+if errorlevel 1 goto failed
 
+rem The Java installer puts java and javac on the PATH, but not the jar tool.
+rem This runs the same tool through java, so it works on every computer.
 echo Creating JAR file...
-jar cfm Talabia.jar MANIFEST.MF -C bin .
-if errorlevel 1 exit /b 1
+java -m jdk.jartool/sun.tools.jar.Main cfm Talabia.jar MANIFEST.MF -C bin src -C bin assets
+if errorlevel 1 goto failed
 
 echo Done! JAR file created: Talabia.jar
 echo.
-echo To run the JAR:
-echo java --module-path "C:\Program Files\Java\javafx-sdk-25.0.2\lib" --add-modules javafx.controls,javafx.fxml -jar Talabia.jar
+echo To play, run launchGame.bat
+exit /b 0
+
+:failed
+echo.
+echo BUILD FAILED. Talabia.jar was not updated, so launchGame.bat would start an older version.
+pause
+exit /b 1
