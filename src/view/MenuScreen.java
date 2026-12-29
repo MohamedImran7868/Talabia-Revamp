@@ -3,23 +3,21 @@ package src.view;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.layout.HBox;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
-import src.model.piece.Piece.Color;
-import src.model.piece.PieceType;
 
 /** The main menu. */
 class MenuScreen extends VBox {
 
-    private static final double PICTURE_SIZE = 150;
+    private static final double LOGO_SIZE = 190;
 
     /** Creates the menu. */
     MenuScreen(AppView.Actions actions) {
         super(14);
-        HBox suns = new HBox(24,
-                PieceViewFactory.create(PieceType.SUN, Color.YELLOW, PICTURE_SIZE),
-                PieceViewFactory.create(PieceType.SUN, Color.BLUE, PICTURE_SIZE));
-        suns.setAlignment(Pos.CENTER);
+        ImageView logo = new ImageView(Logo.image());
+        logo.setFitWidth(LOGO_SIZE);
+        logo.setFitHeight(LOGO_SIZE);
+        logo.setSmooth(true);
 
         Label title = new Label("Talabia Chess");
         title.getStyleClass().add("title");
@@ -28,7 +26,7 @@ class MenuScreen extends VBox {
 
         Button newGame = createButton("New game", actions::newGame);
         newGame.getStyleClass().add("main-button");
-        getChildren().addAll(suns, title, subtitle, newGame,
+        getChildren().addAll(logo, title, subtitle, newGame,
                 createButton("Load game", actions::loadGame),
                 createButton("Quit", actions::quit));
         setAlignment(Pos.CENTER);

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import src.model.MoveRecord;
 import src.model.piece.Piece;
 import src.model.piece.Piece.Color;
 import src.model.util.Position;
@@ -46,6 +47,9 @@ public interface GameView {
      * @param computer whether the computer makes this move
      */
     void showTurn(Color player, boolean computer, int turnNumber, int movesUntilTransformation);
+
+    /** Shows the moves made so far, oldest first. */
+    void showHistory(List<MoveRecord> history);
 
     /** Tells the players who won. */
     void showWinner(Color winner);
