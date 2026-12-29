@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import src.model.piece.Piece;
 import src.model.piece.Piece.Color;
 import src.model.util.Position;
@@ -24,6 +25,10 @@ class FakeGameView implements GameView {
     /** Whether animations wait for {@link #finishAnimation} instead of ending at once. */
     boolean holdAnimations;
 
+    /** Whether background work waits for {@link #finishThinking} instead of running at once. */
+    boolean holdThinking;
+
+    private Runnable thinking;
     private Consumer<Position> handler;
     private Runnable afterAnimation;
 
@@ -35,6 +40,19 @@ class FakeGameView implements GameView {
     /** Ends the animation that is being held. */
     void finishAnimation() {
         afterAnimation.run();
+    }
+
+    /** Does the background work that is being held. */
+    void finishThinking() {
+        thinking.run();
+    }
+
+    @Override
+    public <T> void runInBackground(Supplier<T> work, Consumer<T> onDone) {
+        thinking = () -> onDone.accept(work.get());
+        if (!holdThinking) {
+            thinking.run();
+        }
     }
 
     @Override
@@ -63,8 +81,8 @@ class FakeGameView implements GameView {
     }
 
     @Override
-    public void showTurn(Color player, int turnNumber, int movesUntilTransformation) {
-        turn = player + " " + turnNumber + " " + movesUntilTransformation;
+    public void showTurn(Color player, boolean computer, int turnNumber, int movesUntilTransformation) {
+        turn = player + (computer ? " computer " : " ") + turnNumber + " " + movesUntilTransformation;
     }
 
     @Override

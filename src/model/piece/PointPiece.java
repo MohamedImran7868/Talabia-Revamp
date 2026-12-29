@@ -31,6 +31,14 @@ public class PointPiece extends Piece {
         return moves;
     }
 
+    /** Returns a copy that heads the same way. */
+    @Override
+    public Piece copy() {
+        PointPiece copy = new PointPiece(color, position);
+        copy.direction = direction;
+        return copy;
+    }
+
     /** Moves the piece and turns it around if it has reached either end of the board. */
     @Override
     public void moveTo(Position newPosition, Board board) {

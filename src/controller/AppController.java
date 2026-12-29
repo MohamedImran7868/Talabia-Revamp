@@ -5,20 +5,23 @@ import java.nio.file.Path;
 import java.util.Optional;
 import src.model.Game;
 import src.model.InvalidSaveException;
+import src.model.Match;
 import src.model.SavedGame;
+import src.model.computer.ComputerPlayer;
 import src.view.AppView;
 import src.view.GameView;
 
 /**
  * Carries out the menu choices: starting, saving, loading and leaving games.
  *
- * <p>Each game gets its own {@link GameController}, which handles the board.
+ * <p>Each match gets its own {@link GameController}, which handles the board.
  */
 public final class AppController implements AppView.Actions {
 
     private final AppView appView;
     private final GameView gameView;
-    private Game game;
+    private Match match;
+    private GameController gameController;
     private boolean unsavedMoves;
 
     /** Connects the controller to the window and opens the main menu. */
@@ -30,13 +33,24 @@ public final class AppController implements AppView.Actions {
     @Override
     public void newGame() {
         if (canLeaveGame()) {
-            play(new Game());
+            leaveGame();
+            appView.showSetup();
         }
     }
 
     @Override
+    public void startGame(Optional<ComputerPlayer> computer) {
+        play(new Match(new Game(), computer));
+    }
+
+    @Override
+    public void playAgain() {
+        startGame(match.computer());
+    }
+
+    @Override
     public void saveGame() {
-        if (game == null || game.isGameOver()) {
+        if (match == null || match.game().isGameOver()) {
             appView.showError("Nothing to save", "You can only save a game that is still going.");
             return;
         }
@@ -45,7 +59,7 @@ public final class AppController implements AppView.Actions {
             return;
         }
         try {
-            SavedGame.save(game, file.get());
+            SavedGame.save(match, file.get());
             unsavedMoves = false;
         } catch (IOException e) {
             appView.showError("The game was not saved", "The file could not be written.");
@@ -73,8 +87,7 @@ public final class AppController implements AppView.Actions {
     @Override
     public void openMenu() {
         if (canLeaveGame()) {
-            game = null;
-            unsavedMoves = false;
+            leaveGame();
             appView.showMenu();
         }
     }
@@ -86,18 +99,29 @@ public final class AppController implements AppView.Actions {
         }
     }
 
-    /** Shows a game and lets the players continue it. */
-    private void play(Game newGame) {
-        game = newGame;
-        unsavedMoves = false;
-        new GameController(newGame, gameView);
-        newGame.addListener((from, to) -> unsavedMoves = true);
+    /** Shows a match and lets the players continue it. */
+    private void play(Match newMatch) {
+        leaveGame();
+        match = newMatch;
+        match.game().addListener((from, to) -> unsavedMoves = true);
+        gameController = new GameController(match, gameView);
         appView.showGame();
+        gameController.start();
+    }
+
+    /** Forgets the current match, if there is one. */
+    private void leaveGame() {
+        if (gameController != null) {
+            gameController.stop();
+        }
+        gameController = null;
+        match = null;
+        unsavedMoves = false;
     }
 
     /** Asks the player before an unfinished game with unsaved moves is lost. */
     private boolean canLeaveGame() {
-        boolean wouldLoseMoves = unsavedMoves && !game.isGameOver();
+        boolean wouldLoseMoves = unsavedMoves && !match.game().isGameOver();
         return !wouldLoseMoves || appView.confirmLeavingGame();
     }
 }

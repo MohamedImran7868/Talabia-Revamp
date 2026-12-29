@@ -4,10 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import src.model.Game;
+import src.model.Match;
+import src.model.computer.ComputerPlayer;
+import src.model.computer.Difficulty;
 import src.model.piece.Piece.Color;
 import src.model.piece.PieceType;
 import src.model.util.Position;
@@ -18,8 +22,8 @@ class GameControllerTest {
     private final FakeGameView view = new FakeGameView();
 
     @BeforeEach
-    void startGame() {
-        new GameController(new Game(), view);
+    void startTwoPlayerMatch() {
+        start(Optional.empty());
     }
 
     @Test
@@ -104,6 +108,54 @@ class GameControllerTest {
         view.finishAnimation();
         view.click(1, 0);
         assertEquals(at(1, 0), view.selected);
+    }
+
+    @Test
+    void theComputerAnswersAndTheBoardStaysWithThePerson() {
+        start(Optional.of(new ComputerPlayer(Color.BLUE, Difficulty.EASY)));
+        view.click(4, 0);
+        view.click(3, 0);
+        assertEquals("YELLOW 2 2", view.turn);
+        assertEquals(Color.YELLOW, view.bottomPlayer);
+    }
+
+    @Test
+    void theComputerMovesFirstWhenItPlaysYellow() {
+        start(Optional.of(new ComputerPlayer(Color.YELLOW, Difficulty.EASY)));
+        assertEquals("BLUE 1 3", view.turn);
+        assertEquals(Color.BLUE, view.bottomPlayer);
+    }
+
+    @Test
+    void ignoresClicksWhileTheComputerIsThinking() {
+        view.holdThinking = true;
+        start(Optional.of(new ComputerPlayer(Color.BLUE, Difficulty.EASY)));
+        view.click(4, 0);
+        view.click(3, 0);
+        assertEquals("BLUE computer 1 3", view.turn);
+        view.click(1, 0);
+        view.click(4, 1);
+        assertNothingSelected();
+
+        view.finishThinking();
+        assertEquals("YELLOW 2 2", view.turn);
+    }
+
+    @Test
+    void theComputerDoesNotMoveInAMatchThatWasLeft() {
+        view.holdThinking = true;
+        GameController controller = start(Optional.of(
+                new ComputerPlayer(Color.YELLOW, Difficulty.EASY)));
+        controller.stop();
+        view.finishThinking();
+        assertEquals("YELLOW computer 1 4", view.turn);
+    }
+
+    /** Starts a new match on the fake view. */
+    private GameController start(Optional<ComputerPlayer> computer) {
+        GameController controller = new GameController(new Match(new Game(), computer), view);
+        controller.start();
+        return controller;
     }
 
     /** Checks that no square is selected or highlighted. */

@@ -3,6 +3,7 @@ package src.view;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import src.model.piece.Piece;
 import src.model.piece.Piece.Color;
 import src.model.util.Position;
@@ -39,9 +40,21 @@ public interface GameView {
     void animateMove(Position from, Position to, Map<Position, Piece> pieces, Color bottomPlayer,
             Runnable onFinished);
 
-    /** Shows whose turn it is and when the Time and Plus pieces change next. */
-    void showTurn(Color player, int turnNumber, int movesUntilTransformation);
+    /**
+     * Shows whose turn it is and when the Time and Plus pieces change next.
+     *
+     * @param computer whether the computer makes this move
+     */
+    void showTurn(Color player, boolean computer, int turnNumber, int movesUntilTransformation);
 
     /** Tells the players who won. */
     void showWinner(Color winner);
+
+    /**
+     * Does slow work without freezing the screen.
+     *
+     * @param work   what to do, which must not use the view
+     * @param onDone what to call with the result, back where clicks are handled
+     */
+    <T> void runInBackground(Supplier<T> work, Consumer<T> onDone);
 }

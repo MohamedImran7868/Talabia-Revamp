@@ -45,6 +45,14 @@ public class Game {
         this.currentPlayer = playerAfter(moveCount);
     }
 
+    /** Returns an independent copy without listeners, for trying out moves. */
+    public Game copy() {
+        Game copy = new Game(board.copy(), moveCount);
+        copy.currentPlayer = currentPlayer;
+        copy.winner = winner;
+        return copy;
+    }
+
     /** Returns whose turn it is after a number of moves. */
     static Color playerAfter(int moveCount) {
         return moveCount % MOVES_PER_TURN == 0 ? Color.YELLOW : Color.BLUE;
@@ -90,6 +98,11 @@ public class Game {
         return board.getSnapshot();
     }
 
+    /** Returns the piece on a square, or empty if there is none. */
+    public Optional<Piece> getPieceAt(Position position) {
+        return board.getPieceAt(position);
+    }
+
     /** Returns whether a Sun has been captured. */
     public boolean isGameOver() {
         return winner != null;
@@ -116,6 +129,20 @@ public class Game {
             return List.of();
         }
         return board.getPieceAt(from).orElseThrow().getPossibleMoves(board);
+    }
+
+    /** Returns every move that the current player can make. */
+    public List<Move> getAllLegalMoves() {
+        List<Move> moves = new ArrayList<>();
+        for (int row = 0; row < getRows(); row++) {
+            for (int col = 0; col < getCols(); col++) {
+                Position from = new Position(row, col);
+                for (Position to : getLegalMoves(from)) {
+                    moves.add(new Move(from, to));
+                }
+            }
+        }
+        return moves;
     }
 
     /**
