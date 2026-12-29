@@ -20,8 +20,8 @@ public class PointPiece extends Piece {
     }
 
     @Override
-    public String getName() {
-        return "PointPiece";
+    public PieceType getType() {
+        return PieceType.POINT;
     }
 
     @Override
@@ -36,8 +36,13 @@ public class PointPiece extends Piece {
     public void moveTo(Position newPosition, Board board) {
         super.moveTo(newPosition, board);
         if (newPosition.getRow() == 0 || newPosition.getRow() == board.getRows() - 1) {
-            direction = -direction;
+            turnAround();
         }
+    }
+
+    /** Makes the piece head the other way. */
+    public void turnAround() {
+        direction = -direction;
     }
 
     /** Returns whether the piece is heading back towards its own side. */

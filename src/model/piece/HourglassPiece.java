@@ -20,8 +20,8 @@ public class HourglassPiece extends Piece {
     }
 
     @Override
-    public String getName() {
-        return "HourglassPiece";
+    public PieceType getType() {
+        return PieceType.HOURGLASS;
     }
 
     @Override

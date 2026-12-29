@@ -137,7 +137,7 @@ class GameTest {
     @Test
     void listenersHearAboutMovesButNotRejectedOnes() {
         int[] calls = { 0 };
-        game.addListener(() -> calls[0]++);
+        game.addListener((from, to) -> calls[0]++);
         game.move(at(4, 0), at(4, 1));
         assertEquals(0, calls[0]);
         play(4, 0, 3, 0);
@@ -161,7 +161,7 @@ class GameTest {
         for (int col = 0; col < game.getCols(); col++) {
             names.append(col == 0 ? "" : " ")
                     .append(Optional.ofNullable(game.getBoardSnapshot().get(at(row, col)))
-                            .map(piece -> piece.getName().replace("Piece", ""))
+                            .map(piece -> piece.getType().getDisplayName())
                             .orElse("-"));
         }
         return names.toString();

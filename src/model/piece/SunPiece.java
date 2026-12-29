@@ -14,8 +14,8 @@ public class SunPiece extends Piece {
     }
 
     @Override
-    public String getName() {
-        return "SunPiece";
+    public PieceType getType() {
+        return PieceType.SUN;
     }
 
     @Override

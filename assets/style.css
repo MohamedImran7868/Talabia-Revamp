@@ -1,0 +1,69 @@
+/* Colors: night blue background, slate board, gold accent. */
+.root {
+    -fx-font-family: "Segoe UI", "Helvetica Neue", "DejaVu Sans", sans-serif;
+    -fx-font-size: 14px;
+    -talabia-night: #141824;
+    -talabia-panel: #1f2536;
+    -talabia-line: #36405a;
+    -talabia-text: #eef1f8;
+    -talabia-muted: #a5afc7;
+    -talabia-gold: #f2b84b;
+    -fx-background-color: -talabia-night;
+}
+
+/* Buttons */
+.button {
+    -fx-background-color: -talabia-panel;
+    -fx-text-fill: -talabia-text;
+    -fx-border-color: -talabia-line;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-background-insets: 0;
+    -fx-padding: 8 16 8 16;
+    -fx-cursor: hand;
+}
+.button:hover { -fx-background-color: #2b344b; }
+.button:pressed { -fx-background-color: #36405a; }
+.button:focused { -fx-border-color: -talabia-gold; }
+.button:disabled { -fx-opacity: 0.4; }
+.main-button, .button:default {
+    -fx-background-color: -talabia-gold;
+    -fx-border-color: -talabia-gold;
+    -fx-text-fill: #1c1503;
+    -fx-font-weight: bold;
+}
+.main-button:hover, .button:default:hover { -fx-background-color: #ffcd6b; }
+.main-button:pressed, .button:default:pressed { -fx-background-color: #dda236; }
+.main-button:focused { -fx-border-color: -talabia-text; }
+
+/* Main menu */
+.menu-screen { -fx-background-color: radial-gradient(center 50% 30%, radius 75%, #28314a, #141824); }
+.title { -fx-font-size: 46px; -fx-font-weight: bold; -fx-text-fill: -talabia-text; }
+.subtitle { -fx-font-size: 16px; -fx-text-fill: -talabia-muted; -fx-padding: 0 0 18 0; }
+.menu-button { -fx-pref-width: 240px; -fx-font-size: 16px; -fx-padding: 11 16 11 16; }
+
+/* Game screen */
+.game-screen { -fx-background-color: -talabia-night; -fx-padding: 14 18 18 18; }
+.top-bar { -fx-padding: 0 0 14 0; }
+.player-label { -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: -talabia-text; }
+.turn-label { -fx-font-size: 13px; -fx-text-fill: -talabia-muted; }
+.yellow-dot { -fx-fill: #ff9d2e; }
+.blue-dot { -fx-fill: #7cc8f0; }
+
+/* Board */
+.square { -fx-cursor: hand; }
+.light-square { -fx-background-color: #46516d; }
+.dark-square { -fx-background-color: #2f3850; }
+.selected { -fx-background-color: #7a6430; }
+.capture { -fx-border-color: #ff5d5d; -fx-border-width: 5; }
+.move-marker { -fx-fill: -talabia-gold; -fx-opacity: 0.85; }
+
+/* Winner */
+.winner-panel { -fx-background-color: rgba(13, 16, 25, 0.86); }
+.winner-label { -fx-font-size: 38px; -fx-font-weight: bold; -fx-text-fill: -talabia-text; }
+
+/* Messages */
+.dialog-pane { -fx-background-color: -talabia-night; }
+.dialog-pane > .header-panel { -fx-background-color: -talabia-panel; }
+.dialog-pane > .header-panel .label { -fx-text-fill: -talabia-text; -fx-font-size: 18px; -fx-font-weight: bold; }
+.dialog-pane > .content.label { -fx-text-fill: -talabia-text; -fx-padding: 16; }

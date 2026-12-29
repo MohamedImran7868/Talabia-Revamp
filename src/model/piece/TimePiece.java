@@ -14,8 +14,8 @@ public class TimePiece extends Piece {
     }
 
     @Override
-    public String getName() {
-        return "TimePiece";
+    public PieceType getType() {
+        return PieceType.TIME;
     }
 
     @Override
