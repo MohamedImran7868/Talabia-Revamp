@@ -35,6 +35,14 @@ public abstract class Piece {
 
     public abstract List<Position> getPossibleMoves(Board board);
 
+    /**
+     * Returns the piece this one becomes when the Time and Plus pieces transform.
+     * Most pieces never change, so by default a piece stays itself.
+     */
+    public Piece transformed() {
+        return this;
+    }
+
     protected void addDirectionalMoves(Board board, List<Position> moves, int dx, int dy) {
         int x = position.getRow() + dx;
         int y = position.getCol() + dy;

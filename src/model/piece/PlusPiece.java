@@ -26,4 +26,10 @@ public class PlusPiece extends Piece {
 
         return moves;
     }
+
+    /** A Plus piece becomes a Time piece of the same color on the same square. */
+    @Override
+    public Piece transformed() {
+        return new TimePiece(color, position);
+    }
 }
