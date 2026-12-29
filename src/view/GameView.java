@@ -2,6 +2,7 @@ package src.view;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import src.model.MoveRecord;
@@ -48,8 +49,12 @@ public interface GameView {
      */
     void showTurn(Color player, boolean computer, int turnNumber, int movesUntilTransformation);
 
-    /** Shows the moves made so far, oldest first. */
-    void showHistory(List<MoveRecord> history);
+    /**
+     * Shows the moves made so far, oldest first, and who made them.
+     *
+     * @param computer the side the computer plays, or empty when two people play
+     */
+    void showHistory(List<MoveRecord> history, Optional<Color> computer);
 
     /** Tells the players who won. */
     void showWinner(Color winner);

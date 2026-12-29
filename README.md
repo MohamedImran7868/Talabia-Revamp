@@ -9,7 +9,7 @@ desktop version written in Java and JavaFX.
 ![A game of Talabia Chess with the move history on the right](docs/screenshot.png)
 
 - Play against another person, or against the computer on Easy, Medium or Hard
-- See your possible moves, whose turn it is, and the history of all moves
+- See your possible moves, whose turn it is, and who made every move so far
 - Save a game to a readable text file and continue it later
 - Resize the window as you like; in a two-player game, the board turns to face whoever moves next
 
