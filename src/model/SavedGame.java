@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import src.model.computer.ComputerPlayer;
 import src.model.computer.Difficulty;
 import src.model.piece.Piece;
@@ -18,9 +20,10 @@ import src.model.util.Position;
 /**
  * Saves games as text files that people can read, and loads them again.
  *
- * <p>A file holds the number of moves made, whose turn it is, who is playing, and
- * the board as rows of words such as {@code YellowSun}. A dash is an empty square, and a Point
- * that is heading back ends in {@code Back}.
+ * <p>A file holds the number of moves made, whose turn it is, who is playing, the
+ * board and the moves so far. The board is shown as rows of words such as
+ * {@code YellowSun}. A dash is an empty square, and a Point that is heading back
+ * ends in {@code Back}.
  */
 public final class SavedGame {
 
@@ -30,10 +33,16 @@ public final class SavedGame {
     private static final String COMPUTER_LABEL = "Computer plays: ";
     private static final String NO_COMPUTER = "nobody";
     private static final String BOARD_LABEL = "Board:";
+    private static final String HISTORY_LABEL = "Moves:";
     private static final String EMPTY = "-";
     private static final String HEADING_BACK = "Back";
     private static final int HEADER_LINES = 5;
+    private static final int BOARD_END = HEADER_LINES + StartingLayout.ROWS;
     private static final int COLUMN_WIDTH = 17;
+
+    /** A move such as {@code 7. Yellow Hourglass C3 to D5, captures Point}. */
+    private static final Pattern MOVE_LINE = Pattern.compile(
+            "(\\d+)\\. (\\w+) (\\w+) (\\w+) to (\\w+)(?:, captures (\\w+))?");
 
     /** Not meant to be created: this class only has static methods. */
     private SavedGame() {
@@ -69,6 +78,9 @@ public final class SavedGame {
             }
             text.append(line.toString().stripTrailing()).append('\n');
         }
+
+        text.append(HISTORY_LABEL).append('\n');
+        game.getHistory().forEach(record -> text.append(toLine(record)).append('\n'));
         return text.toString();
     }
 
@@ -79,12 +91,15 @@ public final class SavedGame {
         if (lines.isEmpty() || !lines.get(0).equals(TITLE)) {
             throw new InvalidSaveException("This is not a Talabia Chess saved game.");
         }
-        if (lines.size() == HEADER_LINES - 1 + StartingLayout.ROWS
-                && !lines.get(3).startsWith(COMPUTER_LABEL)) {
+        if (lines.size() > 3 && lines.get(3).equals(BOARD_LABEL)) {
             // Games saved before there was a computer player do not have this line.
             lines.add(3, COMPUTER_LABEL + NO_COMPUTER);
         }
-        if (lines.size() != HEADER_LINES + StartingLayout.ROWS
+        if (lines.size() == BOARD_END) {
+            // Games saved before there was a move history end after the board.
+            lines.add(HISTORY_LABEL);
+        }
+        if (lines.size() <= BOARD_END || !lines.get(BOARD_END).equals(HISTORY_LABEL)
                 || !lines.get(HEADER_LINES - 1).equals(BOARD_LABEL)) {
             throw new InvalidSaveException("The saved game is incomplete or has extra lines.");
         }
@@ -103,7 +118,9 @@ public final class SavedGame {
             readRow(board, row, lines.get(HEADER_LINES + row));
         }
         requireOneSunEach(board);
-        return new Match(new Game(board, moveCount), computer);
+        List<MoveRecord> history = readHistory(
+                lines.subList(BOARD_END + 1, lines.size()), moveCount);
+        return new Match(new Game(board, moveCount, history), computer);
     }
 
     /** Returns the part of a line after its label. */
@@ -174,6 +191,58 @@ public final class SavedGame {
                         + suns + ".");
             }
         }
+    }
+
+    /** Describes a move in the history. */
+    private static String toLine(MoveRecord record) {
+        return record.number() + ". " + record.player().getDisplayName() + " "
+                + record.piece().getDisplayName() + " " + SquareName.of(record.move().from())
+                + " to " + SquareName.of(record.move().to())
+                + record.captured().map(type -> ", captures " + type.getDisplayName()).orElse("");
+    }
+
+    /**
+     * Reads the moves in the history, which must be numbered up to the last move.
+     * The first ones may be missing, as older files did not contain them.
+     */
+    private static List<MoveRecord> readHistory(List<String> lines, int moveCount)
+            throws InvalidSaveException {
+        List<MoveRecord> history = new ArrayList<>();
+        int number = moveCount - lines.size() + 1;
+        for (String line : lines) {
+            history.add(readMove(line, number));
+            number++;
+        }
+        return history;
+    }
+
+    /** Reads one move in the history, which must have the given number. */
+    private static MoveRecord readMove(String line, int number) throws InvalidSaveException {
+        Matcher parts = MOVE_LINE.matcher(line);
+        if (number > 0 && parts.matches() && parts.group(1).equals(String.valueOf(number))) {
+            Color player = Game.playerAfter(number - 1);
+            Optional<PieceType> piece = readType(parts.group(3));
+            Optional<Position> from = SquareName.parse(parts.group(4));
+            Optional<Position> to = SquareName.parse(parts.group(5));
+            Optional<PieceType> captured = readType(parts.group(6));
+            boolean captureIsValid = parts.group(6) == null || captured.isPresent();
+            if (parts.group(2).equals(player.getDisplayName()) && piece.isPresent()
+                    && from.isPresent() && to.isPresent() && captureIsValid) {
+                return new MoveRecord(number, player, piece.get(), new Move(from.get(), to.get()),
+                        captured, Game.transformsAfter(number));
+            }
+        }
+        throw new InvalidSaveException("\"" + line + "\" is not a valid move " + number + ".");
+    }
+
+    /** Returns the kind of piece with a name, or empty if there is none. */
+    private static Optional<PieceType> readType(String name) {
+        for (PieceType type : PieceType.values()) {
+            if (type.getDisplayName().equals(name)) {
+                return Optional.of(type);
+            }
+        }
+        return Optional.empty();
     }
 
     /** Returns the word for a piece, or for an empty square if the piece is null. */

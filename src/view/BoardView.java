@@ -1,5 +1,6 @@
 package src.view;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,7 +13,9 @@ import javafx.animation.RotateTransition;
 import javafx.animation.ScaleTransition;
 import javafx.animation.SequentialTransition;
 import javafx.animation.TranslateTransition;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
@@ -20,6 +23,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Circle;
 import javafx.scene.transform.Scale;
 import javafx.util.Duration;
+import src.model.SquareName;
 import src.model.piece.Piece;
 import src.model.piece.Piece.Color;
 import src.model.util.Position;
@@ -47,6 +51,7 @@ class BoardView extends Region {
     private final Scale scale = new Scale();
     private final Map<Position, StackPane> squares = new HashMap<>();
     private final Map<Position, ImageView> pictures = new HashMap<>();
+    private final List<Label> squareNames = new ArrayList<>();
     private Map<Position, Piece> shownPieces = Map.of();
     private Consumer<Position> onSquareClicked = position -> { };
     private Animation animation;
@@ -86,6 +91,7 @@ class BoardView extends Region {
         drawPieces(pieces);
         board.setRotate(angleFor(bottomPlayer));
         clearMarks();
+        drawSquareNames(bottomPlayer);
         if (selected != null) {
             squares.get(selected).getStyleClass().add("selected");
         }
@@ -171,6 +177,34 @@ class BoardView extends Region {
             pictures.put(position, picture);
             board.getChildren().add(picture);
         });
+    }
+
+    /** Writes letters along the bottom and numbers along the left, as seen by a player. */
+    private void drawSquareNames(Color bottomPlayer) {
+        board.getChildren().removeAll(squareNames);
+        squareNames.clear();
+        boolean flipped = angleFor(bottomPlayer) != 0;
+        int bottomRow = flipped ? 0 : rows - 1;
+        int leftCol = flipped ? cols - 1 : 0;
+        for (int col = 0; col < cols; col++) {
+            addSquareName(SquareName.columnName(col), bottomRow, col, Pos.BOTTOM_RIGHT, flipped);
+        }
+        for (int row = 0; row < rows; row++) {
+            addSquareName(SquareName.rowName(row), row, leftCol, Pos.TOP_LEFT, flipped);
+        }
+    }
+
+    /** Writes a letter or number in a corner of a square, upright for the player. */
+    private void addSquareName(String text, int row, int col, Pos corner, boolean flipped) {
+        Label name = new Label(text);
+        name.getStyleClass().add("square-name");
+        name.setMouseTransparent(true);
+        name.setAlignment(corner);
+        name.setPrefSize(SQUARE_SIZE, SQUARE_SIZE);
+        name.relocate(col * SQUARE_SIZE, row * SQUARE_SIZE);
+        name.setRotate(flipped ? 180 : 0);
+        squareNames.add(name);
+        board.getChildren().add(name);
     }
 
     /** Removes the selection and everything that shows possible moves. */

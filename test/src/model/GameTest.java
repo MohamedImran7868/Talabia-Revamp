@@ -5,10 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import src.model.piece.Piece.Color;
+import src.model.piece.PieceType;
 import src.model.piece.PointPiece;
 import src.model.util.Position;
 
@@ -142,6 +144,30 @@ class GameTest {
         assertEquals(0, calls[0]);
         play(4, 0, 3, 0);
         assertEquals(1, calls[0]);
+    }
+
+    @Test
+    void historyRecordsMovesCapturesAndTransformations() {
+        play(5, 1, 3, 2);
+        play(1, 6, 2, 6);
+        play(3, 2, 1, 3);
+        play(1, 5, 2, 5);
+        List<MoveRecord> history = game.getHistory();
+        assertEquals(new MoveRecord(1, Color.YELLOW, PieceType.HOURGLASS,
+                new Move(at(5, 1), at(3, 2)), Optional.empty(), false), history.get(0));
+        assertEquals(new MoveRecord(3, Color.YELLOW, PieceType.HOURGLASS,
+                new Move(at(3, 2), at(1, 3)), Optional.of(PieceType.POINT), false), history.get(2));
+        assertEquals(new MoveRecord(4, Color.BLUE, PieceType.POINT,
+                new Move(at(1, 5), at(2, 5)), Optional.empty(), true), history.get(3));
+        assertEquals(4, history.size());
+    }
+
+    @Test
+    void squaresAreNamedFromYellowsBottomLeftCorner() {
+        assertEquals("A1", SquareName.of(at(5, 0)));
+        assertEquals("G6", SquareName.of(at(0, 6)));
+        assertEquals(Optional.of(at(3, 2)), SquareName.parse("C3"));
+        assertEquals(Optional.empty(), SquareName.parse("H1"));
     }
 
     /** Makes a move that must be legal. */

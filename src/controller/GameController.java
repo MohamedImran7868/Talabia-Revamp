@@ -93,6 +93,7 @@ public class GameController {
         view.showBoard(game.getBoardSnapshot(), selected, moves, getBottomPlayer());
         view.showTurn(game.getCurrentPlayer(), match.isComputerToMove(), game.getTurnNumber(),
                 game.getMovesUntilTransformation());
+        view.showHistory(game.getHistory());
     }
 
     /** Returns who sits at the bottom: the person, or whoever moves next if there are two. */

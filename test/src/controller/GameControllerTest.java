@@ -98,6 +98,17 @@ class GameControllerTest {
     }
 
     @Test
+    void showsTheMovesOfBothPlayers() {
+        assertEquals(List.of(), view.history);
+        view.click(4, 0);
+        view.click(3, 0);
+        view.click(1, 6);
+        view.click(2, 6);
+        assertEquals(List.of(Color.YELLOW, Color.BLUE),
+                view.history.stream().map(record -> record.player()).toList());
+    }
+
+    @Test
     void ignoresClicksWhileAMoveIsAnimated() {
         view.holdAnimations = true;
         view.click(4, 0);

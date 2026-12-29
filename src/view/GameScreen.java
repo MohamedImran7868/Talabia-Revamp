@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javafx.application.Platform;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -15,15 +16,17 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Circle;
+import src.model.MoveRecord;
 import src.model.piece.Piece;
 import src.model.piece.Piece.Color;
 import src.model.piece.PieceType;
 import src.model.util.Position;
 
-/** The screen for playing: the board, whose turn it is, and the game buttons. */
+/** The screen for playing: the board, the turn, the game buttons and the move history. */
 class GameScreen extends StackPane implements GameView {
 
     private final BoardView boardView;
+    private final HistoryPanel historyPanel = new HistoryPanel();
     private final Circle playerDot = new Circle(9);
     private final Label playerLabel = new Label();
     private final Label turnLabel = new Label();
@@ -39,6 +42,8 @@ class GameScreen extends StackPane implements GameView {
 
         BorderPane layout = new BorderPane(boardView);
         layout.setTop(createTopBar(actions));
+        layout.setRight(historyPanel);
+        BorderPane.setMargin(historyPanel, new Insets(0, 0, 0, 18));
         layout.getStyleClass().add("game-screen");
 
         createWinnerPanel(actions);
@@ -70,6 +75,11 @@ class GameScreen extends StackPane implements GameView {
         String moves = movesUntilTransformation == 1
                 ? "after this move" : "in " + movesUntilTransformation + " moves";
         turnLabel.setText("Turn " + turnNumber + "  ·  Time and Plus change " + moves);
+    }
+
+    @Override
+    public void showHistory(List<MoveRecord> history) {
+        historyPanel.show(history);
     }
 
     @Override
