@@ -1,6 +1,9 @@
 @echo off
 cd /d "%~dp0"
 
+rem Start from an empty folder, so files deleted from the project do not end up in the JAR.
+if exist bin rmdir /S /Q bin
+
 echo Compiling Java files...
 javac -d bin --module-path "C:\Program Files\Java\javafx-sdk-25.0.2\lib" --add-modules javafx.controls,javafx.fxml -sourcepath . src\view\TalabiaApp.java
 if errorlevel 1 goto failed

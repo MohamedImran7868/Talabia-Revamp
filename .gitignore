@@ -1,3 +1,7 @@
+# Created by build.bat
 bin/
+Talabia.jar
+
+# Created by test.bat
 lib/
 test-bin/
