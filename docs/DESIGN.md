@@ -16,6 +16,12 @@ There are two controllers. `AppController` starts, saves, loads and leaves games
 `GameController` handles the board of one match, and is created anew for each match.
 A `Match` is a `Game` together with the `ComputerPlayer`, if there is one.
 
+The model follows three ideas:
+
+- A piece knows what it is, the board knows what exists, and the game knows what is allowed.
+- Pieces propose moves, the game validates them, and the board executes them.
+- The game creates the world, the board stores it, and the pieces live in it.
+
 ## What happens when a player clicks a square
 
 ```mermaid

@@ -45,7 +45,8 @@ top of the window shows how many moves are left until the next change.
    git clone https://github.com/MohamedImran7868/Talabia-Revamp.git
    ```
 
-4. Double-click `build.bat`. This creates `Talabia.jar`.
+4. Double-click `build.bat`. This creates `Talabia.jar`, which stays on your
+   computer and is not part of the repository.
 5. Double-click `launchGame.bat` to play. Keep the black window open while you play.
 
 Run `build.bat` again whenever the code changes. Otherwise `launchGame.bat` starts the older
@@ -65,5 +66,7 @@ The project follows the Model-View-Controller pattern:
 | `src/view` | The JavaFX screens |
 | `src/controller` | Connects the two |
 | `test` | The automated tests |
+| `assets` | The pictures and the style sheet |
+| `docs` | The design document and the screenshot |
 
 [docs/DESIGN.md](docs/DESIGN.md) explains the classes and the design patterns.
